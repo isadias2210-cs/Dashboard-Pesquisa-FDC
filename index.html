@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FDC — Avaliação de Disciplinas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:        #f5f4f0;
+  --bg2:       #ffffff;
+  --bg3:       #f0eeea;
+  --bg4:       #e8e5df;
+  --border:    #dedad2;
+  --border2:   #ccc8be;
+
+  --text:      #1a1714;
+  --text2:     #5a5650;
+  --text3:     #9a9690;
+
+  --primary:        #65266d;
+  --primary-l:      #8a3494;
+  --primary-xl:     #b05ec0;
+  --primary-pale:   #f3e8f5;
+  --primary-light:  #e8d0ed;
+
+  --accent:         #ff834f;
+  --accent-l:       #ff9d72;
+  --accent-pale:    #fff0ea;
+  --accent-light:   #ffd5c0;
+
+  /* ── FAROL (TRAFFIC LIGHT) ── */
+  --green:          #1a7a3a;
+  --green-med:      #27ae60;
+  --green-pale:     #e8f5e9;
+  --green-light:    #a5d6a7;
+
+  --yellow:         #e67e00;
+  --yellow-med:     #f39c12;
+  --yellow-pale:    #fff8e1;
+  --yellow-light:   #ffe082;
+
+  --red:            #c0392b;
+  --red-med:        #e74c3c;
+  --red-pale:       #ffebee;
+  --red-light:      #ef9a9a;
+
+  --blue:      #1a5fa8;
+  --blue-pale: #e8f0fb;
+
+  --radius:    10px;
+  --shadow:    0 1px 3px rgba(0,0,0,.07), 0 4px 12px rgba(0,0,0,.05);
+  --shadow-md: 0 2px 8px rgba(0,0,0,.08), 0 8px 24px rgba(0,0,0,.06);
+  --font:      'Sora', sans-serif;
+  --mono:      'JetBrains Mono', monospace;
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--font);font-size:14px;line-height:1.5}
+::selection{background:var(--primary-light);color:var(--primary)}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:var(--bg3)}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:var(--primary-l)}
+
+/* ── LAYOUT ─────────────────────────────────────────── */
+.shell{display:flex;height:100vh;overflow:hidden}
+.sidebar{width:230px;min-width:230px;background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden;box-shadow:2px 0 8px rgba(0,0,0,.04)}
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;background:var(--bg)}
+.topbar{background:var(--bg2);border-bottom:1px solid var(--border);padding:10px 20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;flex-shrink:0;box-shadow:0 1px 4px rgba(0,0,0,.04)}
+.content{flex:1;overflow-y:auto;padding:18px 20px;display:flex;flex-direction:column;gap:14px}
+
+/* ── SIDEBAR LOGO ───────────────────────────────────── */
+.logo-area{
+  padding:10px 14px;
+  border-bottom:2px solid var(--primary);
+  background:var(--primary);
+  display:flex;align-items:center;
+  min-height:64px;
+}
+.logo-img{
+  width:155px;
+  height:auto;
+  display:block;
+  image-rendering:-webkit-optimize-contrast;
+  image-rendering:crisp-edges;
+}
+
+/* ── SIDEBAR NAV ────────────────────────────────────── */
+.sidebar-sec{padding:12px 10px 4px}
+.sidebar-sec-label{font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:.12em;padding:0 6px;margin-bottom:6px;font-weight:600}
+
+.nav-item{display:flex;align-items:center;gap:9px;padding:7px 8px;border-radius:8px;cursor:pointer;transition:all .13s;color:var(--text2);font-size:12.5px;margin-bottom:1px}
+.nav-item:hover{background:var(--bg3);color:var(--text)}
+.nav-item.active{background:var(--primary-pale);color:var(--primary);font-weight:600;border-left:3px solid var(--primary)}
+.nav-item.active .ni{color:var(--accent)}
+.ni{width:14px;height:14px;flex-shrink:0;opacity:.5;transition:all .13s}
+.nav-item:hover .ni,.nav-item.active .ni{opacity:1}
+
+/* ── DISC LIST ──────────────────────────────────────── */
+.disc-scroll{overflow-y:auto;flex:1}
+.disc-item{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;cursor:pointer;transition:all .12s;color:var(--text2);font-size:12px;white-space:nowrap;overflow:hidden}
+.disc-item:hover{background:var(--bg3)}
+.disc-item.active{background:var(--primary-pale);color:var(--primary);font-weight:500}
+.disc-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.disc-nm{flex:1;overflow:hidden;text-overflow:ellipsis}
+.disc-ct{font-size:10px;color:var(--text3);font-family:var(--mono);flex-shrink:0}
+.quick-btns{display:flex;gap:5px;padding:0 2px 8px}
+.qbtn{flex:1;display:flex;align-items:center;justify-content:center;gap:5px;font-size:11px;padding:5px 6px;border-radius:7px;border:1.5px solid var(--border2);color:var(--text2);background:transparent;cursor:pointer;transition:all .13s;font-family:var(--font);font-weight:500}
+.qbtn:hover{border-color:var(--primary);color:var(--primary);background:var(--primary-pale)}
+.qbtn.active{background:var(--primary);border-color:var(--primary);color:#fff}
+
+/* ── TOPBAR ─────────────────────────────────────────── */
+.tb-title{font-size:13.5px;font-weight:600;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text)}
+.filter-lbl{font-size:10px;color:var(--text3);white-space:nowrap;font-weight:600;letter-spacing:.06em}
+.mpills{display:flex;gap:4px;flex-wrap:wrap}
+.mpill{font-size:11px;padding:3px 10px;border-radius:20px;border:1.5px solid var(--border2);color:var(--text2);cursor:pointer;transition:all .12s;font-family:var(--mono);background:transparent}
+.mpill:hover{border-color:var(--primary);color:var(--primary)}
+.mpill.active{background:var(--primary);border-color:var(--primary);color:#fff;font-weight:500}
+.live-badge{font-size:11px;padding:3px 11px;border-radius:20px;background:var(--green-pale);color:var(--green);border:1.5px solid #a8e6c8;font-weight:600;white-space:nowrap}
+
+/* ── CARD ───────────────────────────────────────────── */
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow);transition:box-shadow .2s}
+.card:hover{box-shadow:var(--shadow-md)}
+
+/* ── SECTION ────────────────────────────────────────── */
+.sec-hd{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:14px;gap:10px}
+.sec-title{font-size:13px;font-weight:600;color:var(--text);letter-spacing:-.01em}
+.sec-sub{font-size:11px;color:var(--text3);margin-top:2px}
+
+/* ── GRID ───────────────────────────────────────────── */
+.row{display:grid;gap:12px}
+.r4{grid-template-columns:repeat(4,1fr)}
+.r2{grid-template-columns:1fr 1fr}
+
+/* ── KPI CARDS ──────────────────────────────────────── */
+.kpi-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+.kpi-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--primary),var(--accent))}
+.kpi-lbl{font-size:11px;color:var(--text3);font-weight:600;letter-spacing:.04em;text-transform:uppercase;margin-bottom:6px}
+.kpi-val{font-size:32px;font-weight:700;font-family:var(--mono);line-height:1;letter-spacing:-.04em}
+.kpi-sub{font-size:11px;color:var(--text3);margin-top:4px;margin-bottom:8px}
+.kpi-track{height:4px;background:var(--bg4);border-radius:2px;overflow:hidden}
+.kpi-fill{height:4px;border-radius:2px;transition:width .7s cubic-bezier(.4,0,.2,1)}
+
+/* ── BAR CHART ──────────────────────────────────────── */
+.bar-chart{display:flex;align-items:flex-end;gap:5px;height:110px;padding-top:6px}
+.bc{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;min-width:0}
+.bb{width:100%;border-radius:4px 4px 0 0;transition:all .3s cubic-bezier(.4,0,.2,1);min-height:3px;box-shadow:0 2px 4px rgba(0,0,0,.1)}
+.bb:hover{filter:brightness(.9) saturate(1.2);transform:scaleY(1.03);transform-origin:bottom}
+.bv{font-size:9px;color:var(--text2);font-family:var(--mono);font-weight:600}
+.bx{font-size:9px;color:var(--text3);text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;width:100%}
+
+/* ── HEATMAP ────────────────────────────────────────── */
+.hm-wrap{overflow-x:auto;margin-top:4px}
+.hm-grid{display:grid;gap:3px;min-width:500px}
+.hm-rl{font-size:11px;color:var(--text2);display:flex;align-items:center;padding-right:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500}
+.hm-ch{font-size:9.5px;color:var(--text3);text-align:center;display:flex;align-items:flex-end;justify-content:center;padding-bottom:4px;line-height:1.2;font-weight:600;letter-spacing:.03em;text-transform:uppercase}
+.hm-cell{height:34px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;cursor:pointer;transition:filter .12s,transform .1s;font-family:var(--mono);letter-spacing:-.02em;border:1px solid transparent}
+.hm-cell:hover{filter:brightness(.93);transform:scale(1.04);z-index:2;position:relative}
+.hml{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.hml-item{display:flex;align-items:center;gap:5px;font-size:10px;color:var(--text2);font-weight:500}
+.hml-sw{width:12px;height:12px;border-radius:3px;flex-shrink:0}
+
+/* ── DISTRIBUTION BARS ──────────────────────────────── */
+.dr{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.dl{font-size:11.5px;color:var(--text2);width:130px;flex-shrink:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+.dt{flex:1;height:20px;background:var(--bg3);border-radius:5px;overflow:hidden;display:flex}
+.ds{height:100%;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;transition:flex .5s;overflow:hidden;white-space:nowrap;padding:0 3px}
+.dm{font-size:12px;color:var(--text);font-family:var(--mono);width:34px;text-align:right;flex-shrink:0;font-weight:700}
+
+/* ── LINE CHART ─────────────────────────────────────── */
+.line-svg{width:100%;overflow:visible}
+
+/* ── NPS ─────────────────────────────────────────────── */
+.nps-big{font-size:56px;font-weight:700;font-family:var(--mono);line-height:1;letter-spacing:-.05em}
+.nps-sr{display:flex;gap:2px;height:10px;border-radius:5px;overflow:hidden;margin-top:10px}
+.nps-s{height:100%;transition:flex .5s}
+.nps-leg{display:flex;gap:14px;margin-top:8px;flex-wrap:wrap}
+.nps-li{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--text2);font-weight:500}
+.nps-ld{width:10px;height:10px;border-radius:3px;flex-shrink:0}
+
+/* ── RANKING TABLE ──────────────────────────────────── */
+.rtable{width:100%;border-collapse:collapse}
+.rtable th{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;padding:8px 12px;text-align:left;border-bottom:2px solid var(--border);font-weight:700}
+.rtable td{padding:10px 12px;border-bottom:1px solid var(--border);font-size:12.5px;color:var(--text2);transition:background .1s}
+.rtable tr:hover td{background:var(--bg3)}
+.rtable tr:last-child td{border-bottom:none}
+
+/* ── COMMENTS ───────────────────────────────────────── */
+.cf{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.cfp{font-size:11px;padding:4px 12px;border-radius:20px;border:1.5px solid var(--border2);color:var(--text2);cursor:pointer;transition:all .12s;font-weight:500}
+.cfp:hover{border-color:var(--accent);color:var(--accent)}
+.cfp.active{background:var(--accent);border-color:var(--accent);color:#fff}
+.clist{display:flex;flex-direction:column;gap:8px;max-height:380px;overflow-y:auto;padding-right:4px}
+.cmt{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:11px 14px;border-left:3px solid var(--border2);transition:border-color .12s}
+.cmt:hover{border-left-color:var(--accent);background:var(--bg2)}
+.cmeta{font-size:10px;color:var(--text3);margin-bottom:5px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.ctxt{font-size:12.5px;color:var(--text);line-height:1.6}
+.ctag{font-size:9px;padding:2px 7px;border-radius:10px;font-weight:600}
+.ct-m{background:var(--blue-pale);color:var(--blue)}
+.ct-p{background:var(--green-pale);color:var(--green)}
+.ct-i{background:var(--accent-pale);color:var(--accent)}
+
+/* ── EXPORT BUTTON ──────────────────────────────────── */
+.exp-btn{display:inline-flex;align-items:center;gap:5px;font-size:11px;padding:6px 12px;border-radius:8px;border:1.5px solid var(--border2);color:var(--text2);background:transparent;cursor:pointer;transition:all .12s;font-family:var(--font);font-weight:500}
+.exp-btn:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-pale)}
+
+/* ── ALERT ──────────────────────────────────────────── */
+.alert{background:var(--red-pale);border:1.5px solid #f5b7b1;border-radius:8px;padding:10px 14px;font-size:12px;color:var(--red);display:flex;align-items:center;gap:10px}
+.a-dot{width:18px;height:18px;background:var(--red);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#fff;flex-shrink:0}
+
+/* ── TOOLTIP ────────────────────────────────────────── */
+.tt{position:fixed;background:var(--text);border-radius:8px;padding:8px 12px;font-size:12px;color:#fff;pointer-events:none;z-index:9999;box-shadow:0 8px 28px rgba(0,0,0,.25);opacity:0;transition:opacity .1s;max-width:240px;line-height:1.5}
+.tt b{color:#fff}
+
+/* ── VIEW TOGGLE ────────────────────────────────────── */
+.view{display:none}
+.view.active{display:contents}
+.empty{color:var(--text3);font-size:12px;padding:28px;text-align:center}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+  <div class="logo-area">
+    <img class="logo-img" src="data:image/png;base64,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""">
+  </div>
+
+  <div class="sidebar-sec">
+    <div class="sidebar-sec-label">Visões</div>
+    <div class="nav-item active" onclick="setView('overview',this)">
+      <svg class="ni" viewBox="0 0 15 15" fill="none"><rect x="1" y="1" width="5.5" height="5.5" rx="1.5" fill="currentColor"/><rect x="8.5" y="1" width="5.5" height="5.5" rx="1.5" fill="currentColor" opacity=".5"/><rect x="1" y="8.5" width="5.5" height="5.5" rx="1.5" fill="currentColor" opacity=".5"/><rect x="8.5" y="8.5" width="5.5" height="5.5" rx="1.5" fill="currentColor" opacity=".5"/></svg>
+      Visão Geral
+    </div>
+    <div class="nav-item" onclick="setView('perguntas',this)">
+      <svg class="ni" viewBox="0 0 15 15" fill="none"><rect x="1" y="11" width="13" height="2" rx="1" fill="currentColor"/><rect x="1" y="6.5" width="9" height="2" rx="1" fill="currentColor" opacity=".6"/><rect x="1" y="2" width="6" height="2" rx="1" fill="currentColor" opacity=".4"/></svg>
+      Por Pergunta
+    </div>
+    <div class="nav-item" onclick="setView('comparativo',this)">
+      <svg class="ni" viewBox="0 0 15 15" fill="none"><rect x="1" y="5" width="5" height="9" rx="1.5" fill="currentColor"/><rect x="9" y="1.5" width="5" height="12.5" rx="1.5" fill="currentColor" opacity=".55"/></svg>
+      Comparativo
+    </div>
+    <div class="nav-item" onclick="setView('evolucao',this)">
+      <svg class="ni" viewBox="0 0 15 15" fill="none"><polyline points="1,12 4,8 7,9 10,5 14,2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg>
+      Evolução
+    </div>
+    <div class="nav-item" onclick="setView('comentarios',this)">
+      <svg class="ni" viewBox="0 0 15 15" fill="none"><rect x="1" y="1.5" width="13" height="9" rx="2" stroke="currentColor" stroke-width="1.2" fill="none"/><path d="M4 14 L5.5 10.5 L9.5 10.5 L11 14" stroke="currentColor" stroke-width="1.2" fill="none" opacity=".5"/></svg>
+      Comentários
+    </div>
+  </div>
+
+  <div class="sidebar-sec" style="flex:1;overflow:hidden;display:flex;flex-direction:column;min-height:0">
+    <div class="sidebar-sec-label">Disciplinas</div>
+    <div class="quick-btns">
+      <button class="qbtn active" id="btn-all" onclick="quickAll()">
+        <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><rect x=".5" y=".5" width="3.5" height="3.5" rx="1" fill="currentColor"/><rect x="6" y=".5" width="3.5" height="3.5" rx="1" fill="currentColor" opacity=".6"/><rect x=".5" y="6" width="3.5" height="3.5" rx="1" fill="currentColor" opacity=".6"/><rect x="6" y="6" width="3.5" height="3.5" rx="1" fill="currentColor" opacity=".6"/></svg>
+        Todas
+      </button>
+      <button class="qbtn" id="btn-none" onclick="quickNone()">
+        <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><circle cx="5" cy="5" r="4" stroke="currentColor" stroke-width="1.2"/><line x1="2.5" y1="7.5" x2="7.5" y2="2.5" stroke="currentColor" stroke-width="1.2"/></svg>
+        Nenhuma
+      </button>
+    </div>
+    <div class="disc-scroll" id="disc-list"></div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+  <div class="topbar">
+    <div class="tb-title" id="tb-title">Visão Geral</div>
+    <div style="display:flex;align-items:center;gap:6px">
+      <span class="filter-lbl">MÊS</span>
+      <div class="mpills" id="mpills"></div>
+    </div>
+    <span class="live-badge">● Dados carregados</span>
+    <span style="font-size:10px;padding:3px 10px;border-radius:20px;background:#fff8e1;color:#c17000;border:1.5px solid #ffb300;font-weight:700;">⚡ Gatilho FDC: nota &lt; 8</span>
+  </div>
+
+  <div class="content">
+
+    <!-- OVERVIEW -->
+    <div class="view active" id="view-overview">
+      <div id="alert-area"></div>
+      <div class="row r4" id="kpi-row"></div>
+      <div class="row r2">
+        <div class="card">
+          <div class="sec-hd"><div><div class="sec-title">Ranking de Disciplinas</div><div class="sec-sub">Média geral das avaliações numéricas (0–10)</div></div></div>
+          <div class="bar-chart" id="rank-bars"></div>
+        </div>
+        <div class="card">
+          <div class="sec-hd"><div><div class="sec-title">NPS das Disciplinas</div><div class="sec-sub">Probabilidade de recomendação · Promotores vs Detratores</div></div></div>
+          <div id="nps-box"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="sec-hd">
+          <div><div class="sec-title">Distribuição por Critério</div><div class="sec-sub">Proporção de respostas por faixa de nota · disciplinas selecionadas</div></div>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <span style="font-size:10px;color:var(--text3);display:flex;align-items:center;gap:4px;font-weight:600"><span style="width:10px;height:10px;display:inline-block;border-radius:2px;background:#e74c3c"></span>1–4 Crítico</span>
+            <span style="font-size:10px;color:var(--text3);display:flex;align-items:center;gap:4px;font-weight:600"><span style="width:10px;height:10px;display:inline-block;border-radius:2px;background:#f39c12"></span>5–6 Atenção</span>
+            <span style="font-size:10px;color:var(--text3);display:flex;align-items:center;gap:4px;font-weight:600"><span style="width:10px;height:10px;display:inline-block;border-radius:2px;background:#8bc34a"></span>7–8 Bom</span>
+            <span style="font-size:10px;color:var(--text3);display:flex;align-items:center;gap:4px;font-weight:600"><span style="width:10px;height:10px;display:inline-block;border-radius:2px;background:#2e7d32"></span>9–10 Excelente</span>
+          </div>
+        </div>
+        <div id="qdist"></div>
+      </div>
+    </div>
+
+    <!-- POR PERGUNTA -->
+    <div class="view" id="view-perguntas">
+      <div class="card">
+        <div class="sec-hd">
+          <div>
+            <div class="sec-title">Heatmap: Disciplinas × Critérios</div>
+            <div class="sec-sub">Critérios 0–10 · coluna NPS na escala −100 a +100 · selecione disciplinas na sidebar</div>
+          </div>
+          <div class="hml" id="hml"></div>
+        </div>
+        <div class="hm-wrap"><div id="hm-grid" class="hm-grid"></div></div>
+      </div>
+    </div>
+
+    <!-- COMPARATIVO -->
+    <div class="view" id="view-comparativo">
+      <div class="card">
+        <div class="sec-hd"><div><div class="sec-title">Ranking Detalhado</div><div class="sec-sub">Média geral · maior para menor · disciplinas selecionadas</div></div></div>
+        <table class="rtable">
+          <thead><tr><th style="text-align:right;width:32px">#</th><th>Disciplina</th><th>Média Geral</th><th>NPS das Disciplinas</th><th>Respostas</th><th style="min-width:110px">Performance</th></tr></thead>
+          <tbody id="rtbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- EVOLUÇÃO -->
+    <div class="view" id="view-evolucao">
+      <div class="card">
+        <div class="sec-hd"><div><div class="sec-title">Evolução da Recomendação</div><div class="sec-sub">NPS das disciplinas por mês · escala −100 a +100 · (% Promotores − % Detratores)</div></div></div>
+        <svg class="line-svg" id="tsvg" style="height:160px" viewBox="0 0 700 160" preserveAspectRatio="xMidYMid meet"></svg>
+        <div id="tleg" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px"></div>
+      </div>
+    </div>
+
+    <!-- COMENTÁRIOS -->
+    <div class="view" id="view-comentarios">
+      <div class="card">
+        <div class="sec-hd">
+          <div><div class="sec-title">Comentários Qualitativos</div><div class="sec-sub">Respostas abertas dos estudantes · dados reais</div></div>
+          <button class="exp-btn" onclick="exportCSV()">
+            <svg width="11" height="11" viewBox="0 0 11 11" fill="none"><path d="M5.5 1v6M2.5 5L5.5 7.5 8.5 5M1 9.5h9" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+            Exportar CSV
+          </button>
+        </div>
+        <div class="cf">
+          <span class="cfp active" onclick="setCtype('all',this)">Todos</span>
+          <span class="cfp" onclick="setCtype('Motivo da nota',this)">Motivo da nota</span>
+          <span class="cfp" onclick="setCtype('Pontos positivos',this)">Pontos positivos</span>
+          <span class="cfp" onclick="setCtype('Melhorias',this)">Melhorias</span>
+        </div>
+        <div class="clist" id="clist"></div>
+        <div style="font-size:11px;color:var(--text3);margin-top:12px;padding-top:10px;border-top:1px solid var(--border)">
+          💡 Sugestão: use IA para classificar e agrupar automaticamente os comentários por tema.
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+</div>
+
+<div class="tt" id="tt"></div>
+
+<script>
+const D={"kpis":[{"disciplina":"visaosistemicaparageracaodevalorsustentavel","disc_label":"Visão Sistêmica","media_geral":8.76,"total_respostas":404,"nps":65.6},{"disciplina":"modelagemorquestracaodeecossistemas","disc_label":"Modelagem de Ecossistemas","media_geral":8.74,"total_respostas":272,"nps":64.3},{"disciplina":"liderdesi","disc_label":"Líder de Si","media_geral":8.98,"total_respostas":235,"nps":79.1},{"disciplina":"futurismo","disc_label":"Futurismo","media_geral":9.06,"total_respostas":208,"nps":76.4},{"disciplina":"estrategiaempresarialeimplementacao","disc_label":"Estratégia Empresarial","media_geral":8.99,"total_respostas":147,"nps":72.8},{"disciplina":"projecaodecenarioscomia","disc_label":"Projeção de Cenários c/ IA","media_geral":9.26,"total_respostas":52,"nps":80.8},{"disciplina":"bootcamps","disc_label":"Bootcamps","media_geral":8.81,"total_respostas":45,"nps":68.9},{"disciplina":"simulacaoempresarial","disc_label":"Simulação Empresarial","media_geral":8.52,"total_respostas":44,"nps":61.4},{"disciplina":"gestaodepessoaseequipesdealtaperformance","disc_label":"Gestão de Pessoas","media_geral":8.77,"total_respostas":32,"nps":68.8},{"disciplina":"inteligenciacompetitivaaplicadaaosnegocios","disc_label":"Inteligência Competitiva","media_geral":8.35,"total_respostas":25,"nps":68.0},{"disciplina":"governancaclinicaeassistencial","disc_label":"Governança Clínica","media_geral":9.11,"total_respostas":19,"nps":78.9},{"disciplina":"culturaorganizacional","disc_label":"Cultura Organizacional","media_geral":9.16,"total_respostas":13,"nps":76.9},{"disciplina":"growthmarketingemodelosdecrescimento","disc_label":"Growth Marketing","media_geral":9.59,"total_respostas":13,"nps":100.0},{"disciplina":"estrategiabaseadaemdados","disc_label":"Estratégia Baseada em Dados","media_geral":8.68,"total_respostas":12,"nps":58.3},{"disciplina":"operacoeselogisticaalavancadasporia","disc_label":"Operações e Logística c/ IA","media_geral":9.11,"total_respostas":12,"nps":58.3},{"disciplina":"liderancapararesultadosdaestrategiaaimplementacao","disc_label":"Liderança p/ Resultados","media_geral":9.21,"total_respostas":10,"nps":90.0},{"disciplina":"liderancaalemdaperformance","disc_label":"Liderança além da Performance","media_geral":8.46,"total_respostas":9,"nps":66.7},{"disciplina":"businessintelligenceedecisoesbaseadaemdados","disc_label":"Business Intelligence","media_geral":8.77,"total_respostas":6,"nps":100.0},{"disciplina":"fundamentosdegrceomodelodastreslinhas","disc_label":"Fundamentos de GRC","media_geral":9.71,"total_respostas":5,"nps":100.0},{"disciplina":"analisedenegociosbaseadaemevidencias","disc_label":"Análise de Negócios","media_geral":9.28,"total_respostas":4,"nps":100.0}],"heatmap":{"Análise de Negócios":{"Conhecimento":8.5,"Conteúdo/Materiais":9.75,"Habilidades":8.25,"NPS":100.0,"Plataforma":9.0,"Professor":10.0},"Bootcamps":{"Conhecimento":9.04,"Conteúdo/Materiais":8.87,"Habilidades":8.82,"NPS":68.9,"Plataforma":8.42,"Professor":8.8},"Business Intelligence":{"Conhecimento":9.17,"Conteúdo/Materiais":8.67,"Habilidades":8.5,"NPS":100.0,"Plataforma":9.5,"Professor":8.33},"Cultura Organizacional":{"Conhecimento":9.23,"Conteúdo/Materiais":9.38,"Habilidades":9.23,"NPS":76.9,"Plataforma":9.38,"Professor":9.54},"Estratégia Baseada em Dados":{"Conhecimento":8.58,"Conteúdo/Materiais":9.08,"Habilidades":8.42,"NPS":58.3,"Plataforma":9.5,"Professor":8.83},"Estratégia Empresarial":{"Conhecimento":9.0,"Conteúdo/Materiais":9.05,"Habilidades":8.82,"NPS":72.8,"Plataforma":9.27,"Professor":9.31},"Fundamentos de GRC":{"Conhecimento":9.8,"Conteúdo/Materiais":9.6,"Habilidades":9.4,"NPS":100.0,"Plataforma":9.8,"Professor":9.8},"Futurismo":{"Conhecimento":9.26,"Conteúdo/Materiais":9.0,"Habilidades":8.97,"NPS":76.4,"Plataforma":9.04,"Professor":9.37},"Gestão de Pessoas":{"Conhecimento":8.75,"Conteúdo/Materiais":8.78,"Habilidades":8.69,"NPS":68.8,"Plataforma":9.28,"Professor":9.06},"Governança Clínica":{"Conhecimento":9.26,"Conteúdo/Materiais":9.11,"Habilidades":8.95,"NPS":78.9,"Plataforma":9.11,"Professor":9.32},"Growth Marketing":{"Conhecimento":9.92,"Conteúdo/Materiais":9.77,"Habilidades":9.69,"NPS":100.0,"Plataforma":9.31,"Professor":9.69},"Inteligência Competitiva":{"Conhecimento":8.48,"Conteúdo/Materiais":8.44,"Habilidades":8.32,"NPS":68.0,"Plataforma":8.24,"Professor":8.72},"Liderança além da Performance":{"Conhecimento":8.56,"Conteúdo/Materiais":8.67,"Habilidades":8.44,"NPS":66.7,"Plataforma":8.44,"Professor":8.44},"Liderança p/ Resultados":{"Conhecimento":9.0,"Conteúdo/Materiais":9.2,"Habilidades":9.1,"NPS":90.0,"Plataforma":9.2,"Professor":9.6},"Líder de Si":{"Conhecimento":9.12,"Conteúdo/Materiais":9.2,"Habilidades":8.94,"NPS":79.1,"Plataforma":8.74,"Professor":9.52},"Modelagem de Ecossistemas":{"Conhecimento":8.87,"Conteúdo/Materiais":8.88,"Habilidades":8.67,"NPS":64.3,"Plataforma":8.9,"Professor":9.0},"Operações e Logística c/ IA":{"Conhecimento":9.33,"Conteúdo/Materiais":9.17,"Habilidades":9.08,"NPS":58.3,"Plataforma":9.42,"Professor":8.92},"Projeção de Cenários c/ IA":{"Conhecimento":9.5,"Conteúdo/Materiais":9.27,"Habilidades":9.06,"NPS":80.8,"Plataforma":9.42,"Professor":9.58},"Simulação Empresarial":{"Conhecimento":8.75,"Conteúdo/Materiais":8.55,"Habilidades":8.34,"NPS":61.4,"Plataforma":8.57,"Professor":8.64},"Visão Sistêmica":{"Conhecimento":8.83,"Conteúdo/Materiais":8.8,"Habilidades":8.62,"NPS":65.6,"Plataforma":8.87,"Professor":9.17}},"trend":{"Análise de Negócios":{"2026-04":10.0},"Bootcamps":{"2026-03":8.43,"2026-04":8.87},"Business Intelligence":{"2026-03":9.5,"2026-04":9.0},"Cultura Organizacional":{"2026-03":8.0,"2026-04":9.7},"Estratégia Baseada em Dados":{"2026-03":7.67,"2026-04":9.33},"Estratégia Empresarial":{"2026-03":10.0,"2026-04":9.13},"Fundamentos de GRC":{"2026-04":9.8},"Futurismo":{"2026-02":9.19,"2026-03":9.3,"2026-04":9.54},"Gestão de Pessoas":{"2026-03":8.0,"2026-04":9.14},"Governança Clínica":{"2026-03":9.33,"2026-04":9.23},"Growth Marketing":{"2026-03":10.0,"2026-04":9.83},"Inteligência Competitiva":{"2026-03":8.86,"2026-04":8.94},"Liderança além da Performance":{"2026-04":8.56},"Liderança p/ Resultados":{"2026-04":9.5},"Líder de Si":{"2025-12":9.53,"2026-01":8.2,"2026-02":9.67,"2026-03":9.41,"2026-04":8.0},"Modelagem de Ecossistemas":{"2026-01":8.0,"2026-02":9.05,"2026-03":8.67,"2026-04":8.7},"Operações e Logística c/ IA":{"2026-04":8.92},"Projeção de Cenários c/ IA":{"2026-03":9.73,"2026-04":9.41},"Simulação Empresarial":{"2026-03":7.88,"2026-04":8.96},"Visão Sistêmica":{"2026-01":8.83,"2026-02":8.96,"2026-03":8.83,"2026-04":9.01}},"nps_dist":{"Análise de Negócios":{"10":4},"Bootcamps":{"0":1,"3":1,"4":1,"5":1,"7":3,"8":3,"9":11,"10":24},"Business Intelligence":{"9":5,"10":1},"Cultura Organizacional":{"7":2,"8":1,"9":1,"10":9},"Estratégia Baseada em Dados":{"6":1,"8":3,"9":3,"10":5},"Estratégia Empresarial":{"0":2,"4":1,"5":2,"6":4,"7":5,"8":17,"9":26,"10":90},"Fundamentos de GRC":{"9":1,"10":4},"Futurismo":{"3":2,"4":1,"5":2,"6":5,"7":7,"8":22,"9":27,"10":142},"Gestão de Pessoas":{"1":1,"5":1,"6":1,"7":1,"8":3,"9":4,"10":21},"Governança Clínica":{"5":1,"8":2,"9":5,"10":11},"Growth Marketing":{"9":2,"10":11},"Inteligência Competitiva":{"5":1,"7":3,"8":3,"9":7,"10":11},"Liderança além da Performance":{"1":1,"7":1,"9":1,"10":6},"Liderança p/ Resultados":{"8":1,"9":3,"10":6},"Líder de Si":{"0":1,"3":2,"4":1,"5":2,"6":3,"7":8,"8":23,"9":34,"10":161},"Modelagem de Ecossistemas":{"0":3,"2":1,"3":1,"4":1,"5":7,"6":8,"7":20,"8":35,"9":55,"10":141},"Operações e Logística c/ IA":{"4":1,"6":1,"8":1,"9":1,"10":8},"Projeção de Cenários c/ IA":{"7":1,"8":9,"9":6,"10":36},"Simulação Empresarial":{"0":1,"1":2,"6":1,"7":4,"8":5,"9":9,"10":22},"Visão Sistêmica":{"1":1,"2":4,"3":4,"4":4,"5":10,"6":8,"7":23,"8":54,"9":77,"10":219}},"q_dist":{"Conhecimento":{"1-4":22,"5-6":58,"7-8":361,"9-10":1126},"Habilidades":{"1-4":24,"5-6":72,"7-8":452,"9-10":1019},"Conteúdo/Materiais":{"1-4":23,"5-6":61,"7-8":357,"9-10":1126},"Plataforma":{"1-4":39,"5-6":62,"7-8":336,"9-10":1130},"Professor":{"1-4":29,"5-6":50,"7-8":230,"9-10":1258},"NPS":{"1-4":38,"5-6":59,"7-8":260,"9-10":1210}},"comments":[{"disciplina":"Visão Sistêmica","mes":"2026-01","tipo":"Motivo da nota","texto":"Esta foi uma das disciplinas que mais me identifiquei e entender como resolver estas questões sistemicas com análises apronfundadas e a relevancia delas me deu muito mais bagagem para continuar trabalhando nisso!"},{"disciplina":"Visão Sistêmica","mes":"2026-01","tipo":"Pontos positivos","texto":"Demosntração de como aplicar o que aprendemos no nosso dia a dia."},{"disciplina":"Visão Sistêmica","mes":"2026-01","tipo":"Melhorias","texto":"Acredito que deixar de forma mais clara quais videos e leituras já foram realizadas."},{"disciplina":"Visão Sistêmica","mes":"2026-01","tipo":"Motivo da nota","texto":"Aula ao vivo sem novas informações, apenas debates entre os alunos e nem mesmo os slides preparados pelo professor foram passados."},{"disciplina":"Visão Sistêmica","mes":"2026-01","tipo":"Pontos positivos","texto":"O trabalho que vale nota 6 que fez com que pudéssemos refletir sobre o conhecimento e colocar em prática."},{"disciplina":"Visão Sistêmica","mes":"2026-01","tipo":"Melhorias","texto":"Na aula ao vivo realmente ter novos conhecimentos."},{"disciplina":"Visão Sistêmica","mes":"2026-01","tipo":"Motivo da nota","texto":"aula ao vivo não me gerou novos conhecimentos."},{"disciplina":"Visão Sistêmica","mes":"2026-01","tipo":"Pontos positivos","texto":"Trabalho que valia 6 que nos fez refletir e colocar em prática o que foi visto"},{"disciplina":"Visão Sistêmica","mes":"2026-01","tipo":"Melhorias","texto":"aula ao vivo, passar novos conteúdos"},{"disciplina":"Visão Sistêmica","mes":"2026-01","tipo":"Motivo da nota","texto":"Conteúdo bem estruturado e objetivo e com exemplos didáticos."},{"disciplina":"Visão Sistêmica","mes":"2026-01","tipo":"Pontos positivos","texto":"Conteúdo e professor"},{"disciplina":"Visão Sistêmica","mes":"2026-01","tipo":"Motivo da nota","texto":"Eu acredito que esse tema é amplo e os tempos propostos pro estudo são muito curtos. O ponto URGENTE para a disciplina ao meu ver é o Hands-On, eu gostaria de convidar professores de outras disciplinas a tentarem realizá-lo no seu dia a dia como uma atividade extra ao seu trabalho. O foco do módulo é visão sistêmica, e o Hands On, ao que me deu a entender, exigiria que praticamente criássemos todos os dados de infraestrutura e DRE para simular uma empresa para depois iniciarmos o Hands-On de visão sistêmica, está muito disperso, pouca informação e uma aparente exigência que tomaria não só muuuuito tempo, mas também indíces enormes de inferências. O Hands On deveria ser objetivo, aplicado, trazer um cenário real ou muito bem simulado pro aluno aplicar de forma clara e objetiva as ferramentas e teorias aprendida, mas o hands-on obriga o aluno a elaborar um enorme trabalho de PRÉ estruturação do case e várias inferências e premissas para conseguir elaborar e sugerir melhorias numa cadeia de valor que ele mesmo acabou de criar...... não faz muito sentido e ficou extremamente denso"},{"disciplina":"Visão Sistêmica","mes":"2026-01","tipo":"Melhorias","texto":"já comentado nas questão sobre o motivo da nota"},{"disciplina":"Visão Sistêmica","mes":"2026-01","tipo":"Motivo da nota","texto":"Porque a disciplina é muito importante para a \"construção\" da visão sistêmica de uma organização."},{"disciplina":"Visão Sistêmica","mes":"2026-01","tipo":"Pontos positivos","texto":"aprendizado de estrategia e importância da comunicação"},{"disciplina":"Visão Sistêmica","mes":"2026-01","tipo":"Melhorias","texto":"Os vídeos , alguns falharam"},{"disciplina":"Visão Sistêmica","mes":"2026-01","tipo":"Pontos positivos","texto":"Habilidade do professor e videos interativos"},{"disciplina":"Visão Sistêmica","mes":"2026-01","tipo":"Melhorias","texto":"Na"},{"disciplina":"Líder de Si","mes":"2025-12","tipo":"Pontos positivos","texto":"A possibilidade de um mergulho íntimo e reformador."},{"disciplina":"Líder de Si","mes":"2025-12","tipo":"Melhorias","texto":"Nada"},{"disciplina":"Líder de Si","mes":"2025-12","tipo":"Pontos positivos","texto":"Ampliar meu autoconhecimento"},{"disciplina":"Líder de Si","mes":"2025-12","tipo":"Melhorias","texto":"As notas serem mais rápidas na disponibilização"},{"disciplina":"Modelagem de Ecossistemas","mes":"2026-01","tipo":"Motivo da nota","texto":"O nível do professora da disciplina visão sistemica é muito superior a este professor, até a vestimenta trás mais credibilidade. Este professor não prendeu minha atenção, além dos vídeos ficarem travando. Vou reclamar para a cordenação, ainda não consegui concluir os vídeos, apenas as leituras."},{"disciplina":"Modelagem de Ecossistemas","mes":"2026-01","tipo":"Pontos positivos","texto":"Por eu não ser da área, tudo é novidade, aprendizado"},{"disciplina":"Modelagem de Ecossistemas","mes":"2026-01","tipo":"Melhorias","texto":"Ter mais professores do perfil do que ministrou a disciplina visão sistemica"},{"disciplina":"Líder de Si","mes":"2025-12","tipo":"Pontos positivos","texto":"Autoconhecimento e ferramentas"},{"disciplina":"Líder de Si","mes":"2025-12","tipo":"Melhorias","texto":"Sem comentarios"},{"disciplina":"Líder de Si","mes":"2025-12","tipo":"Pontos positivos","texto":"A importância e necessidade do autoconhecimento"},{"disciplina":"Líder de Si","mes":"2025-12","tipo":"Melhorias","texto":"Achei o volume de conteúdo nessa disciplina muito grande. Apesar de muito bons, mas foram muitos testes de análise de perfil"},{"disciplina":"Líder de Si","mes":"2025-12","tipo":"Pontos positivos","texto":"Troca de conteúdo com a turma"},{"disciplina":"Líder de Si","mes":"2025-12","tipo":"Melhorias","texto":"Mais tempo de aula"},{"disciplina":"Líder de Si","mes":"2025-12","tipo":"Pontos positivos","texto":"A forma de abordagem, o conteúdo pra mim inédito, a estruturação das atividades. Achei fantástico."},{"disciplina":"Líder de Si","mes":"2025-12","tipo":"Melhorias","texto":"Sem comentários"},{"disciplina":"Modelagem de Ecossistemas","mes":"2026-02","tipo":"Motivo da nota","texto":"Conteúdo da disciplina interessante porém plataforma e professor podem melhorar metodologia"},{"disciplina":"Modelagem de Ecossistemas","mes":"2026-02","tipo":"Pontos positivos","texto":"Conteúdo relevante"},{"disciplina":"Modelagem de Ecossistemas","mes":"2026-02","tipo":"Melhorias","texto":"Plataforma com vídeos que travam com muita facilidade e professor passava os vídeos com o conteúdo que foi escrito, estava tudo em duplicidade o que faz perdermos tempo"},{"disciplina":"Modelagem de Ecossistemas","mes":"2026-02","tipo":"Motivo da nota","texto":"Me fez ampliar minhar forma de entender as organizações e suas possibilidades de interação e coopetição"},{"disciplina":"Modelagem de Ecossistemas","mes":"2026-02","tipo":"Pontos positivos","texto":"Entender como estabelecer um ecossistema"},{"disciplina":"Modelagem de Ecossistemas","mes":"2026-02","tipo":"Melhorias","texto":"sem sugestões"},{"disciplina":"Líder de Si","mes":"2025-12","tipo":"Motivo da nota","texto":"O assunto muito interessante, mas nao recebi o FACET que era fundamental para a disciplina - até hoje nao tenho retorno"},{"disciplina":"Modelagem de Ecossistemas","mes":"2026-02","tipo":"Motivo da nota","texto":"qualidade da aula e material"},{"disciplina":"Modelagem de Ecossistemas","mes":"2026-02","tipo":"Pontos positivos","texto":"conteudo e qualidade"},{"disciplina":"Líder de Si","mes":"2026-01","tipo":"Motivo da nota","texto":"Esta disciplina poderia estar apenas numa pós mais voltada para a área de RH e não de IA. Embora a disciplina tenha sido \"prática\", acho que a FDC precisa perder um pouco esse viés acadêmico e focar mais nas habilidades técnicas da IA (pós em questão) que tem uma infinidade de assuntos e ferramentas a serem exploradas.... Outras pós graduações tem aproveitado integralmente o espaço para se dedicar mais a finco ao tema central."},{"disciplina":"Líder de Si","mes":"2026-01","tipo":"Motivo da nota","texto":"Achei uma disciplina bastante interessante, onde a gente pode aprender um pouco mais sobre nós mesmos"},{"disciplina":"Líder de Si","mes":"2026-01","tipo":"Motivo da nota","texto":"Acredito que essa disciplina proporcionou analisar de outras formas a necessidade do auto conhecimento e da influência disso na percepção do mundo, do ambiente de trabalho e das pessoas com quem trabalho e lidero"},{"disciplina":"Líder de Si","mes":"2026-01","tipo":"Motivo da nota","texto":"Disciplina foi muito boa. Só precisa melhorar o tempo de correção das tarefas (já deveria estar postada a nota, 45 dias já se passaram da conclusão da matéria e ainda não tem nota)"},{"disciplina":"Líder de Si","mes":"2026-01","tipo":"Motivo da nota","texto":"Contribuição no meu desenvolvimento profissional"},{"disciplina":"Estratégia Empresarial","mes":"2026-03","tipo":"Melhorias","texto":"Ter as notas mais rápidas, falam tanto de IA e precisam se ajeitar neste quesito"},{"disciplina":"Simulação Empresarial","mes":"2026-03","tipo":"Motivo da nota","texto":"As explicações são excelentes e o professor foi sensacional"},{"disciplina":"Simulação Empresarial","mes":"2026-03","tipo":"Pontos positivos","texto":"Colocar a teoria na prática com o simulador, quando estamos na teoria parece simples, mas na prática as coisas mudam e poder vivenciar essa experiência foi enriquecedor."},{"disciplina":"Simulação Empresarial","mes":"2026-03","tipo":"Melhorias","texto":"Achei o formato, os professores e os conteúdos excelentes."},{"disciplina":"Governança Clínica","mes":"2026-03","tipo":"Motivo da nota","texto":"Professor com muito conhecimento e a aula com ele trouxe muita diversidade do assunto. Excelente."},{"disciplina":"Governança Clínica","mes":"2026-03","tipo":"Pontos positivos","texto":"Experiência do professor."},{"disciplina":"Governança Clínica","mes":"2026-03","tipo":"Melhorias","texto":"Achei excelente."},{"disciplina":"Growth Marketing","mes":"2026-03","tipo":"Motivo da nota","texto":"Aplicacao pratica da teoria"},{"disciplina":"Growth Marketing","mes":"2026-03","tipo":"Pontos positivos","texto":"Como atuar com growth"},{"disciplina":"Growth Marketing","mes":"2026-03","tipo":"Melhorias","texto":"Mais exemplos de varejo nas videoaulas"},{"disciplina":"Simulação Empresarial","mes":"2026-03","tipo":"Motivo da nota","texto":"."},{"disciplina":"Simulação Empresarial","mes":"2026-03","tipo":"Pontos positivos","texto":"."},{"disciplina":"Simulação Empresarial","mes":"2026-03","tipo":"Melhorias","texto":"."},{"disciplina":"Cultura Organizacional","mes":"2026-03","tipo":"Motivo da nota","texto":"O conteúdo da disciplina eu achei sensacional - minha única observação diz respeito à aula ao vivo, que achei meio repetitiva e com poucas oportunidades de participação. Eram poucos alunos e , comparada a outros módulos, achei que a dinâmica adotada pode ser incrementada."},{"disciplina":"Cultura Organizacional","mes":"2026-03","tipo":"Pontos positivos","texto":"Conteúdo, em especial a matriz de valores compartilhados e o método SCARF"},{"disciplina":"Cultura Organizacional","mes":"2026-03","tipo":"Melhorias","texto":"Sugiro uma revisão na metodologia proposta da aula online, considerando a quantidade de participantes e a oportunidade de trocas na aula com a professora e os demais alunos."},{"disciplina":"Simulação Empresarial","mes":"2026-03","tipo":"Motivo da nota","texto":"simulador com problema."},{"disciplina":"Simulação Empresarial","mes":"2026-03","tipo":"Pontos positivos","texto":"visão sistêmica"},{"disciplina":"Simulação Empresarial","mes":"2026-03","tipo":"Melhorias","texto":"sistema operacional do simulador"},{"disciplina":"Projeção de Cenários c/ IA","mes":"2026-03","tipo":"Motivo da nota","texto":"Metotologia, material didático e conhecimento apresentado pelo professor ao longo da disciplina."},{"disciplina":"Projeção de Cenários c/ IA","mes":"2026-03","tipo":"Pontos positivos","texto":"Compreensão da metodologia CRISP-DM e uso avançado das ferramentas de IA (Chat GPT - Advanced Data Analysis)"},{"disciplina":"Simulação Empresarial","mes":"2026-03","tipo":"Pontos positivos","texto":"Simulador"},{"disciplina":"Simulação Empresarial","mes":"2026-03","tipo":"Melhorias","texto":"treinamento com o simulador de forma prática e pontual nas mais diversas abas"},{"disciplina":"Inteligência Competitiva","mes":"2026-03","tipo":"Motivo da nota","texto":"A disciplina me deu mais amplitude para utilizar em minha rotina as ferramentas. Tenho processos e pessoas em minha equipe que de forma integrada atuam com IC. Posso com os conhecimentos adquiridos potencializar a atuação destes e dos resultados para a empresa."},{"disciplina":"Inteligência Competitiva","mes":"2026-03","tipo":"Pontos positivos","texto":"Clareza das etapas para trabalhar e desenvolver a IC. Dados informam. Histórias convencem. Inteligência competitiva bem contada transforma decisões."},{"disciplina":"Inteligência Competitiva","mes":"2026-03","tipo":"Melhorias","texto":"Mais exemplos práticos de aplicação em diferentes segmentos."},{"disciplina":"Governança Clínica","mes":"2026-03","tipo":"Motivo da nota","texto":"Professor Estevão contribuiu significantemente para os meus conhecimentos, a governança clinica trouxe temas e conteúdos que são de extrema importância para uma gestão de processos na área de saúde."},{"disciplina":"Governança Clínica","mes":"2026-03","tipo":"Pontos positivos","texto":"Como estruturar a governança clinica."},{"disciplina":"Simulação Empresarial","mes":"2026-03","tipo":"Motivo da nota","texto":"Achei interativo e desafiador."},{"disciplina":"Simulação Empresarial","mes":"2026-03","tipo":"Pontos positivos","texto":"Poder fazer uma leitura de contexto e aplicação prática,"},{"disciplina":"Simulação Empresarial","mes":"2026-03","tipo":"Melhorias","texto":"Sem comentários"},{"disciplina":"Modelagem de Ecossistemas","mes":"2026-02","tipo":"Motivo da nota","texto":"pois foi algo que achei interessante e me fez refletir melhor"},{"disciplina":"Modelagem de Ecossistemas","mes":"2026-02","tipo":"Pontos positivos","texto":"Entender o ecossistema e a cooperação"},{"disciplina":"Modelagem de Ecossistemas","mes":"2026-02","tipo":"Melhorias","texto":"achei o todo muito bom"},{"disciplina":"Governança Clínica","mes":"2026-03","tipo":"Motivo da nota","texto":"boa visao de governança"},{"disciplina":"Governança Clínica","mes":"2026-03","tipo":"Pontos positivos","texto":"definir accountability"},{"disciplina":"Governança Clínica","mes":"2026-03","tipo":"Melhorias","texto":"esta ok"},{"disciplina":"Simulação Empresarial","mes":"2026-03","tipo":"Motivo da nota","texto":"Professor confuso, que terceirizou a disciplina"},{"disciplina":"Simulação Empresarial","mes":"2026-03","tipo":"Pontos positivos","texto":"Nenhum"},{"disciplina":"Simulação Empresarial","mes":"2026-03","tipo":"Melhorias","texto":"Trocar o professor, colocar alguém a altura da FDC"},{"disciplina":"Simulação Empresarial","mes":"2026-03","tipo":"Motivo da nota","texto":"Os conhecimentos e troca de experiencia são incriveis , o que mais gostei foi o simulador , realmente me senti como um autentico CEO olhando para diversos departamentos."},{"disciplina":"Bootcamps","mes":"2026-03","tipo":"Motivo da nota","texto":"Recomendo essa disciplina pela forma prática e dinâmica como o aprendizado acontece. Tivemos a oportunidade de trabalhar em grupo, com pessoas de diferentes perfis e áreas de atuação, enriquecendo muito a troca de experiências. Essa diversidade traz novas perspectivas e torna o aprendizado mais completo e aplicável no dia a dia. É uma disciplina que realmente desenvolve não só o conhecimento técnico, mas também a colaboração e a visão de mercado."},{"disciplina":"Bootcamps","mes":"2026-03","tipo":"Pontos positivos","texto":"Na minha opinião a disciplina proporcionou uma experiência muito positiva, proporcionando várias vantagens: - Aprendizado prático, com pensamentos \"fora da caixa\", exercitando possibilidades que podem agregar na resolução de problemas; - Metodologia dinâmica com vídeos e slides objetivos e visuais, mantendo o engajamento do início ao fim; - Troca de experiência com colegas de áreas e perfil diferentes, fortalecendo a comunicação, a colaboração e escuta ativa; - Proximidade com problemas reais, simulando situações de mercado, preparando melhor para a prática profissional, trazendo soluções mais complexas e inovadoras;"},{"disciplina":"Bootcamps","mes":"2026-03","tipo":"Melhorias","texto":"- Acredito que mais uma sessão de mentoria (2 sessões) ou momento de correções após os ajustes para a banca final, ajudariam a consolidar ainda mais o aprendizado. - Se houver desistência de algum integrante do grupo, seria interessante retirar da plataforma de avaliação para facilitar a média das notas reais do grupo ativo."},{"disciplina":"Inteligência Competitiva","mes":"2026-03","tipo":"Motivo da nota","texto":"Faltou entrar mais a fundo no conteúdo, principalmente no preenchido do exercício da nota."},{"disciplina":"Projeção de Cenários c/ IA","mes":"2026-03","tipo":"Motivo da nota","texto":"Conhecimento e experiência prática (técnica) e conceitual do professor."},{"disciplina":"Projeção de Cenários c/ IA","mes":"2026-03","tipo":"Pontos positivos","texto":"Profundidade sobre os temas"},{"disciplina":"Bootcamps","mes":"2026-03","tipo":"Motivo da nota","texto":"Pela relevância."},{"disciplina":"Bootcamps","mes":"2026-03","tipo":"Pontos positivos","texto":"Possibilidade de adquirir conhecimento e usá-lo no meu dia a dia."},{"disciplina":"Bootcamps","mes":"2026-03","tipo":"Melhorias","texto":"Só a atualização do conteúdo (quando necessário)."},{"disciplina":"Projeção de Cenários c/ IA","mes":"2026-03","tipo":"Motivo da nota","texto":"Ampla aplicabilidade"},{"disciplina":"Projeção de Cenários c/ IA","mes":"2026-03","tipo":"Pontos positivos","texto":"Objetividade e didática"},{"disciplina":"Projeção de Cenários c/ IA","mes":"2026-03","tipo":"Motivo da nota","texto":"Porque simplesmente veio ao encontro do que venho trabalhando. Não somente por este fato, mas pela abrangência e capacidade técnica do Professor. O tema é extremamente técnico, porém, imprescindível no mundo corporativo de hoje."},{"disciplina":"Projeção de Cenários c/ IA","mes":"2026-03","tipo":"Pontos positivos","texto":"O novo horizonte para a área comercial no segmento que atuo. No Brasil e mercado de motopeças atua no modo analógico."},{"disciplina":"Projeção de Cenários c/ IA","mes":"2026-03","tipo":"Melhorias","texto":"Algumas disciplinas e esta é uma delas, mereciam um tempo a mais ao vivo/online. Penso que a FDC deva reavaliar essa questão."},{"disciplina":"Business Intelligence","mes":"2026-03","tipo":"Motivo da nota","texto":"Apesar de ser um tema técnico, o professor conseguiu desenvolver o tema. Foi uma escolha assertiva, conseguiu traduzir o \"tecniquês\" para uma linguagem de negócio."},{"disciplina":"Business Intelligence","mes":"2026-03","tipo":"Pontos positivos","texto":"O conteúdo e a didática do professor."},{"disciplina":"Business Intelligence","mes":"2026-03","tipo":"Melhorias","texto":"No curso como um todo... Fiz um curso parecido na FGV (online com aula ao vivo) e tínhamos apostila para cada disciplina. A apostila permitia um aprofundamento maior nos assuntos."},{"disciplina":"Bootcamps","mes":"2026-03","tipo":"Motivo da nota","texto":"Percepção"},{"disciplina":"Bootcamps","mes":"2026-03","tipo":"Pontos positivos","texto":"Interação"},{"disciplina":"Business Intelligence","mes":"2026-03","tipo":"Motivo da nota","texto":"Percepção"},{"disciplina":"Business Intelligence","mes":"2026-03","tipo":"Pontos positivos","texto":"Interação"},{"disciplina":"Modelagem de Ecossistemas","mes":"2026-02","tipo":"Motivo da nota","texto":"Excelente disciplina"},{"disciplina":"Modelagem de Ecossistemas","mes":"2026-02","tipo":"Pontos positivos","texto":"Conteudo e dinamica"},{"disciplina":"Modelagem de Ecossistemas","mes":"2026-02","tipo":"Melhorias","texto":"Leitura dos textos pelo professor."},{"disciplina":"Modelagem de Ecossistemas","mes":"2026-02","tipo":"Melhorias","texto":"Nada"},{"disciplina":"Inteligência Competitiva","mes":"2026-03","tipo":"Motivo da nota","texto":"Boa tarde, porque é extremamente necessária no contexto atual em que estamos vivendo!"},{"disciplina":"Inteligência Competitiva","mes":"2026-03","tipo":"Pontos positivos","texto":"Enxergar como é possivel ter uma metodologia para atuar em dferentes mercados de forma competitiva"},{"disciplina":"Governança Clínica","mes":"2026-03","tipo":"Motivo da nota","texto":"Achei que alguns conceitos foram passados de forma muito resumida, quando mereceriam ter disciplinas separadas para suas abordagens."},{"disciplina":"Governança Clínica","mes":"2026-03","tipo":"Pontos positivos","texto":"O professor é eloquente"},{"disciplina":"Governança Clínica","mes":"2026-03","tipo":"Melhorias","texto":"A parte teórica"},{"disciplina":"Bootcamps","mes":"2026-03","tipo":"Motivo da nota","texto":"Aplicação prática e métodos muitos úteis para o mercado atual."},{"disciplina":"Bootcamps","mes":"2026-03","tipo":"Pontos positivos","texto":"Didatica da professora e ferramentas aplicadas"},{"disciplina":"Bootcamps","mes":"2026-03","tipo":"Melhorias","texto":"Navegação na plataforma FDC, funcionou muito mal, principalmente a parte de avaliar o colega."},{"disciplina":"Cultura Organizacional","mes":"2026-03","tipo":"Motivo da nota","texto":"satisfeito"},{"disciplina":"Cultura Organizacional","mes":"2026-03","tipo":"Pontos positivos","texto":"texto com comunicação clara e objetiva"},{"disciplina":"Cultura Organizacional","mes":"2026-03","tipo":"Melhorias","texto":"nada"},{"disciplina":"Bootcamps","mes":"2026-03","tipo":"Motivo da nota","texto":"Nas aulas ao vivo, a professora parece reduzir a complexidade esperada na avaliação e no desenvolvimento do material visual, como se a orientação inicial fosse para entregar algo apenas minimamente viável, enquanto a cobrança final recaísse sobre um resultado de altíssimo valor, profundidade e detalhamento. Além disso, disciplinas na modalidade EAD são, em geral, escolhidas por pessoas que enfrentam restrições de agenda, deslocamento e logística. Nesse contexto, a proposta de organizar apresentações em grupo me parece pouco prática, pois exige o alinhamento de agendas profissionais e familiares com mais uma camada de organização. Isso acaba contrariando a principal característica do EAD, que deveria ampliar a flexibilidade, e não impor novas dificuldades para articular a participação de quatro pessoas com rotinas já complexas."},{"disciplina":"Bootcamps","mes":"2026-03","tipo":"Pontos positivos","texto":"Novas ferramentas e como organizar as conexões para ilustrar os problemas complexos."},{"disciplina":"Bootcamps","mes":"2026-03","tipo":"Melhorias","texto":"Não ser necessário uma apresentação em grupo"},{"disciplina":"Projeção de Cenários c/ IA","mes":"2026-03","tipo":"Motivo da nota","texto":"Material, rico, professor excelente, porém as aulas deixam um pouco a desejar, muita gente..."},{"disciplina":"Projeção de Cenários c/ IA","mes":"2026-03","tipo":"Pontos positivos","texto":"Conteúdo e experiência do professor."},{"disciplina":"Projeção de Cenários c/ IA","mes":"2026-03","tipo":"Melhorias","texto":"Talvez, uma aula com menos pessoas. Uma aula com mais de 100 pessoas, e algumas que adoram participar da aula (Lívia do RJ ). Fica complicado."},{"disciplina":"Projeção de Cenários c/ IA","mes":"2026-03","tipo":"Motivo da nota","texto":"Assuntos super atuais, apesar de técnicos. Muito importantes para os próximos anos, onde teremos uma possível grande demanda de profissionais que saibam lhe dar com dados de forma a transformá-los em valor para os negócios."},{"disciplina":"Projeção de Cenários c/ IA","mes":"2026-03","tipo":"Pontos positivos","texto":"Novos assuntos técnicos bastante relevantes."},{"disciplina":"Projeção de Cenários c/ IA","mes":"2026-03","tipo":"Melhorias","texto":"Não vi nada que possa ser melhorado. Ementa muito boa."},{"disciplina":"Bootcamps","mes":"2026-03","tipo":"Motivo da nota","texto":"Porque foi dinâmica e prática, com uma pegada contemporânea."},{"disciplina":"Bootcamps","mes":"2026-03","tipo":"Pontos positivos","texto":"As trocas com os colegas, a diversidade e profundidade das ferramentas disponibilizadas e a visão da professora."},{"disciplina":"Bootcamps","mes":"2026-03","tipo":"Melhorias","texto":"A ferramenta do Lucid Chart poderia ser melhor em usabilidade. Talvez o trabalho dos minicases possa ter outra dinâmica, com outros tipos de entrega assíncronas."},{"disciplina":"Gestão de Pessoas","mes":"2026-03","tipo":"Motivo da nota","texto":"Fundamental para o desenvolvimento da liderança."},{"disciplina":"Gestão de Pessoas","mes":"2026-03","tipo":"Pontos positivos","texto":"O conteúdo e a organização da disciplina."},{"disciplina":"Gestão de Pessoas","mes":"2026-03","tipo":"Melhorias","texto":"Trazer algo mais próximo da realidade das empresas brasileiras, que acaba divergindo da teoria perfeita."},{"disciplina":"Projeção de Cenários c/ IA","mes":"2026-03","tipo":"Melhorias","texto":"Ter um quadro geral de notas, ver a nota uma por uma não é agradável. conforme for finalizando a disciplina. ter um card com todas as notas disponíveis"},{"disciplina":"Futurismo","mes":"2026-02","tipo":"Motivo da nota","texto":"Precisa deixar mais claro que isso é uma mudança de comportamento. o indivíduo precisa buscar intencionalmente."},{"disciplina":"Futurismo","mes":"2026-02","tipo":"Pontos positivos","texto":"Abertura de perspectiva"},{"disciplina":"Futurismo","mes":"2026-02","tipo":"Melhorias","texto":"Que isso é uma mudança de comportamento e pensamento"},{"disciplina":"Futurismo","mes":"2026-02","tipo":"Motivo da nota","texto":"Porque me encontrei na disciplina, a única coisa que achei ruim foi os vídeo do professor Robert muito longos e cansativos."},{"disciplina":"Futurismo","mes":"2026-02","tipo":"Pontos positivos","texto":"Enxergar o futuro com diferentes vertentes"},{"disciplina":"Futurismo","mes":"2026-02","tipo":"Melhorias","texto":"Encurtar os vídeos do professor Robert, longo e cansativo"},{"disciplina":"Governança Clínica","mes":"2026-04","tipo":"Pontos positivos","texto":"Dei as notas porque deram-me mais conhecimentos sobre o assunto tão relevante.Trabalho na saúde e acredito e sempre trabalhei para que o corpo humano não se transforme em pedaços de sistemas sem um significado.Essa disciplina deu-me mais tranquilidade que devemos ,pessoas envolvidas com a saúde ,está atentas para fazer o possível mediante sua condição de momento, o melhor para quem busca ajuda assim como seus familiares."},{"disciplina":"Estratégia Baseada em Dados","mes":"2026-04","tipo":"Motivo da nota","texto":"Interessante"},{"disciplina":"Estratégia Baseada em Dados","mes":"2026-04","tipo":"Pontos positivos","texto":"Novos conhecimentos"},{"disciplina":"Estratégia Baseada em Dados","mes":"2026-04","tipo":"Melhorias","texto":"Plataforma nao transmitiu a aula ao vivo para a dosciplina GRC"},{"disciplina":"Inteligência Competitiva","mes":"2026-04","tipo":"Motivo da nota","texto":"Porque ampliou em muito meu repertório sobre o tema"},{"disciplina":"Inteligência Competitiva","mes":"2026-04","tipo":"Pontos positivos","texto":"A importância do tema neste contexto atual"},{"disciplina":"Inteligência Competitiva","mes":"2026-04","tipo":"Melhorias","texto":"Não há"},{"disciplina":"Liderança além da Performance","mes":"2026-04","tipo":"Motivo da nota","texto":"Porque achei algo totalmente inviezado e desrespeitoso, não podemos ter uma disciplina com vies. única disciplina que não gostei e achei de posicionamento errado. Conteúdo agrega nada."},{"disciplina":"Liderança além da Performance","mes":"2026-04","tipo":"Pontos positivos","texto":"1"},{"disciplina":"Liderança além da Performance","mes":"2026-04","tipo":"Melhorias","texto":"Trocar viés"},{"disciplina":"Bootcamps","mes":"2026-04","tipo":"Melhorias","texto":"Qualidade de professor, e tempo maior nos encontros e banca"},{"disciplina":"Gestão de Pessoas","mes":"2026-04","tipo":"Motivo da nota","texto":"Porque o conteúdo foi positivo e importante para meu desenvolvimento profissional"},{"disciplina":"Gestão de Pessoas","mes":"2026-04","tipo":"Pontos positivos","texto":"habilidade do professor, conteúdo ministrado"},{"disciplina":"Gestão de Pessoas","mes":"2026-04","tipo":"Melhorias","texto":"nada a acrescentar"},{"disciplina":"Governança Clínica","mes":"2026-04","tipo":"Motivo da nota","texto":"Conteúdo muito interessante e com grande aplicabilidade. Necessário a disseminação do tema."},{"disciplina":"Governança Clínica","mes":"2026-04","tipo":"Pontos positivos","texto":"A aplicabilidade na prática de grandes hospitais. Tenho um filho especial, e já passei por ocorrências que, se houvesse a implantação da metodologia apresentada, teria evitado grandes riscos e situações inaceitáveis."},{"disciplina":"Projeção de Cenários c/ IA","mes":"2026-04","tipo":"Melhorias","texto":"xxx"},{"disciplina":"Governança Clínica","mes":"2026-04","tipo":"Motivo da nota","texto":"Disciplina extremamente relevante. Agregou muito valor ao meu dia dia"},{"disciplina":"Governança Clínica","mes":"2026-04","tipo":"Melhorias","texto":"Nada a sugerir. Foi impecável. Muito boa a disciplina e modelo de aprendizado"},{"disciplina":"Governança Clínica","mes":"2026-04","tipo":"Melhorias","texto":"nada"},{"disciplina":"Cultura Organizacional","mes":"2026-04","tipo":"Motivo da nota","texto":"Excelente qualidade do conteúdo e com ótima aplicação prática"},{"disciplina":"Cultura Organizacional","mes":"2026-04","tipo":"Pontos positivos","texto":"Já falei na anterior"},{"disciplina":"Cultura Organizacional","mes":"2026-04","tipo":"Melhorias","texto":"Mais ferramentas de mapeamento culturas"},{"disciplina":"Growth Marketing","mes":"2026-04","tipo":"Motivo da nota","texto":"Meu momento de carreira exigia este conhecimento. Foi muito direcionador e proveitoso."},{"disciplina":"Growth Marketing","mes":"2026-04","tipo":"Pontos positivos","texto":"Clareza e objetividade"},{"disciplina":"Liderança além da Performance","mes":"2026-04","tipo":"Motivo da nota","texto":"Pela qualidade da didática e do conhecimento"},{"disciplina":"Liderança além da Performance","mes":"2026-04","tipo":"Pontos positivos","texto":"Qualidae d conhecimento e dos professores"},{"disciplina":"Liderança além da Performance","mes":"2026-04","tipo":"Melhorias","texto":"Não há"},{"disciplina":"Projeção de Cenários c/ IA","mes":"2026-04","tipo":"Melhorias","texto":"Uma aula 100% apresentação do professor e uma segunda aula aberta para discussões."},{"disciplina":"Cultura Organizacional","mes":"2026-04","tipo":"Motivo da nota","texto":"ótima qualidade de acesso e materiais! ótimos professores."},{"disciplina":"Cultura Organizacional","mes":"2026-04","tipo":"Pontos positivos","texto":"Didática"},{"disciplina":"Gestão de Pessoas","mes":"2026-04","tipo":"Motivo da nota","texto":"o conteúdo foi explicado de forma clara e é muito aplicável no dia a dia da liderança."},{"disciplina":"Gestão de Pessoas","mes":"2026-04","tipo":"Pontos positivos","texto":"a didática do prof e os conceitos passados"},{"disciplina":"Growth Marketing","mes":"2026-04","tipo":"Motivo da nota","texto":"A disciplina foi uma das mais ricas até aqui, considerando principalmente as demandas do mercado. Ela poderia ser distribuída em duas para que houvesse aprofundamento em conceitos e estratégias."},{"disciplina":"Governança Clínica","mes":"2026-04","tipo":"Melhorias","texto":"Ao ao vivo com aprofundamento e exemplos práticos, do mundo real,"},{"disciplina":"Gestão de Pessoas","mes":"2026-04","tipo":"Motivo da nota","texto":"Acredito que é uma matéria aplicável em praticamente todas as organizações"},{"disciplina":"Gestão de Pessoas","mes":"2026-04","tipo":"Pontos positivos","texto":"Conteúdo claro, abordagem simples"},{"disciplina":"Gestão de Pessoas","mes":"2026-04","tipo":"Melhorias","texto":"Acredito que poderiam ter exemplos mais práticos e explicados. Achei que faltaram informações para o Hands On também"},{"disciplina":"Futurismo","mes":"2026-02","tipo":"Motivo da nota","texto":"Conceitos e metodologia muito adequados para disciplinar nossa forma de ver os futuros que estamos vivendo"},{"disciplina":"Futurismo","mes":"2026-02","tipo":"Pontos positivos","texto":"Metodologia cientifica, frames, modelos, conteudos"},{"disciplina":"Futurismo","mes":"2026-02","tipo":"Melhorias","texto":"trazer mais casos do contexto brasil"},{"disciplina":"Futurismo","mes":"2026-02","tipo":"Motivo da nota","texto":"Os professores são bons e o conteúdo não foi superficial. O hands on poderia ter sido mais direcionado e senti que minha nota no teste não refletiu a atenção que dei a disciplina."},{"disciplina":"Futurismo","mes":"2026-02","tipo":"Pontos positivos","texto":"Mudou bastante a minha visão sobre o assunto e me estimulou a buscar mais"},{"disciplina":"Futurismo","mes":"2026-02","tipo":"Melhorias","texto":"Atividade hands on, questionário e aula ao vivo"},{"disciplina":"Futurismo","mes":"2026-02","tipo":"Motivo da nota","texto":"Toda a materia foi muito interessante, material, os vídeos e a aula ao vivo."},{"disciplina":"Futurismo","mes":"2026-02","tipo":"Pontos positivos","texto":"atualidade, clareza, quebra de paradigmas, disruptiva."},{"disciplina":"Futurismo","mes":"2026-02","tipo":"Motivo da nota","texto":"Porque os conteúdos contribuíram com um novo paradigma de pensamento que provavelmente será fundamental no momento de carreira que vivo."},{"disciplina":"Futurismo","mes":"2026-02","tipo":"Pontos positivos","texto":"Exemplos e histórias."},{"disciplina":"Futurismo","mes":"2026-02","tipo":"Melhorias","texto":"Mais aulas ao vivo."},{"disciplina":"Futurismo","mes":"2026-02","tipo":"Melhorias","texto":"Sugiro apenas a navegabilidade da plataforma"},{"disciplina":"Gestão de Pessoas","mes":"2026-04","tipo":"Motivo da nota","texto":"Estou muito satisfeita de maneira geral com o curso."},{"disciplina":"Gestão de Pessoas","mes":"2026-04","tipo":"Pontos positivos","texto":"Tem muita sinergia com a minha atuação em RH."},{"disciplina":"Gestão de Pessoas","mes":"2026-04","tipo":"Melhorias","texto":"."},{"disciplina":"Gestão de Pessoas","mes":"2026-04","tipo":"Motivo da nota","texto":"Didática, conhecimento e conteúdo"},{"disciplina":"Gestão de Pessoas","mes":"2026-04","tipo":"Pontos positivos","texto":"Didática"},{"disciplina":"Gestão de Pessoas","mes":"2026-04","tipo":"Melhorias","texto":"N/a"},{"disciplina":"Gestão de Pessoas","mes":"2026-04","tipo":"Melhorias","texto":"Como está atende muito bem"},{"disciplina":"Cultura Organizacional","mes":"2026-04","tipo":"Motivo da nota","texto":"O conteúdo atualiza o olhar sobre a cultura organizacional fornecendo-nos instrumentos de aplicabilidade prática e direta em nosso dia a dia como líderes de organizações em transformação."},{"disciplina":"Cultura Organizacional","mes":"2026-04","tipo":"Pontos positivos","texto":"ferramenta Matriz de valores compartilhados"},{"disciplina":"Growth Marketing","mes":"2026-04","tipo":"Motivo da nota","texto":"A disciplina trouxe para mim diversos conceitos novos e o professor foi muito didático sobre como implementar. Além disso, o hands on está sendo um importante guia de como trabalhar o conteúdo apresentado."},{"disciplina":"Growth Marketing","mes":"2026-04","tipo":"Pontos positivos","texto":"Conteúdo, didática, implementação."},{"disciplina":"Growth Marketing","mes":"2026-04","tipo":"Melhorias","texto":"Tenho tido certa dificuldade em estudar todo o conteúdo teórico antes das aulas ao vivo."},{"disciplina":"Inteligência Competitiva","mes":"2026-04","tipo":"Motivo da nota","texto":"Conteúdo fantástico"},{"disciplina":"Cultura Organizacional","mes":"2026-04","tipo":"Motivo da nota","texto":"Conteúdo rico em aplicabilidade à realidade do mercado. Exemplos práticos que nos levam a insights importantes para o nosso desempenho profissional e pessoal."},{"disciplina":"Cultura Organizacional","mes":"2026-04","tipo":"Pontos positivos","texto":"Aplicabilidade e objetividade."},{"disciplina":"Cultura Organizacional","mes":"2026-04","tipo":"Melhorias","texto":"Mais informações visuais como tabelas, gráficos e materiais de apoio mais visuais."},{"disciplina":"Inteligência Competitiva","mes":"2026-04","tipo":"Pontos positivos","texto":"aplicabilidade e temas de alta convergência"},{"disciplina":"Inteligência Competitiva","mes":"2026-04","tipo":"Melhorias","texto":"canal de contato com aluno"},{"disciplina":"Inteligência Competitiva","mes":"2026-04","tipo":"Motivo da nota","texto":"Bem estruturada e clara"},{"disciplina":"Inteligência Competitiva","mes":"2026-04","tipo":"Pontos positivos","texto":"Boas ferramentas estratégicas apresentadas numa sequência lógica"},{"disciplina":"Inteligência Competitiva","mes":"2026-04","tipo":"Melhorias","texto":"Nada a indicar"},{"disciplina":"Business Intelligence","mes":"2026-04","tipo":"Motivo da nota","texto":"O conteúdo é bastante atual, conectado as necessidades de negócio e apresentado de forma que torna o conhecimento rapidamente aplicável."},{"disciplina":"Cultura Organizacional","mes":"2026-04","tipo":"Melhorias","texto":"Os modulos serem separados do Bootcamp."},{"disciplina":"Inteligência Competitiva","mes":"2026-04","tipo":"Pontos positivos","texto":"Conhecimento e experiência do Professor"},{"disciplina":"Inteligência Competitiva","mes":"2026-04","tipo":"Melhorias","texto":"Didática talvez"},{"disciplina":"Growth Marketing","mes":"2026-04","tipo":"Motivo da nota","texto":"Me ensinou vários conceitos que até então nao conhecia."},{"disciplina":"Inteligência Competitiva","mes":"2026-04","tipo":"Melhorias","texto":"vocês colocam muitas matérias ao mesmo tempo, podiam espaçar um pouco mais"},{"disciplina":"Estratégia Baseada em Dados","mes":"2026-04","tipo":"Motivo da nota","texto":"Novos conhecimentos para aplicação no ambiente de trabalho"},{"disciplina":"Estratégia Baseada em Dados","mes":"2026-04","tipo":"Pontos positivos","texto":"Conteúdo conscientizador"},{"disciplina":"Estratégia Baseada em Dados","mes":"2026-04","tipo":"Melhorias","texto":"Atividade voltada para a realidade do trabalho de cada um"},{"disciplina":"Cultura Organizacional","mes":"2026-04","tipo":"Melhorias","texto":"nada"},{"disciplina":"Growth Marketing","mes":"2026-04","tipo":"Motivo da nota","texto":"A abordagem do professor foi clara e de fácil compreensão ao longo de todas as videoaulas. Cada conteúdo apresentou uma estrutura bem definida, com início, meio e fim, o que facilitou bastante o aprendizado. Além disso, a didática, aliada a exemplos reais, tornou os temas ainda mais práticos e aplicáveis. Outro ponto positivo foi a duração dos vídeos, que não eram longos, tornando a experiência leve e dinâmica. Na minha avaliação, essa foi uma das melhores disciplinas do curso."},{"disciplina":"Growth Marketing","mes":"2026-04","tipo":"Pontos positivos","texto":"Didática clara e objetiva com explicações fáceis de entender, facilitando a absorção do conteúdo. Estrutura bem organizada com videoaulas com início, meio e fim, proporcionando uma linha de raciocínio lógica. Uso de exemplos reais com conexão prática com o conteúdo, tornando o aprendizado mais aplicável ao dia a dia. Conteúdo direto e sem enrolação com foco no que realmente importa, sem excesso de teoria desnecessária. Duração adequada das aulas evitando cansaço e mantendo o engajamento."},{"disciplina":"Growth Marketing","mes":"2026-04","tipo":"Melhorias","texto":"Nada a declarar."},{"disciplina":"Business Intelligence","mes":"2026-04","tipo":"Motivo da nota","texto":"Faz parte da minha realidade atual como profissional e aplicarei o conhecimento nos gaps que identifiquei que posso melhorar nas próximas atuações com construção de informações."},{"disciplina":"Business Intelligence","mes":"2026-04","tipo":"Pontos positivos","texto":"Técnicas para utilização correta do BI"},{"disciplina":"Business Intelligence","mes":"2026-04","tipo":"Melhorias","texto":"Mais cases de sucesso"},{"disciplina":"Growth Marketing","mes":"2026-04","tipo":"Pontos positivos","texto":"Processos de mkt"},{"disciplina":"Growth Marketing","mes":"2026-04","tipo":"Melhorias","texto":"Interação com professor"},{"disciplina":"Estratégia Baseada em Dados","mes":"2026-04","tipo":"Motivo da nota","texto":"Estratégia de dados é um tema atual, que preocupa muitas empresas."},{"disciplina":"Estratégia Baseada em Dados","mes":"2026-04","tipo":"Pontos positivos","texto":"As aulas com o especialista norte-americano"},{"disciplina":"Estratégia Baseada em Dados","mes":"2026-04","tipo":"Melhorias","texto":"Mais tempo de aulas com o professor brasileiro"},{"disciplina":"Estratégia Baseada em Dados","mes":"2026-04","tipo":"Motivo da nota","texto":"Faculdade falhou bastante nessa disciplina"},{"disciplina":"Estratégia Baseada em Dados","mes":"2026-04","tipo":"Pontos positivos","texto":"Visão sobre tema de sucessão de empresa familiar"},{"disciplina":"Estratégia Baseada em Dados","mes":"2026-04","tipo":"Melhorias","texto":"Ter aulas ao vivo realmente e com professor que fala nossa língua portuguesa"},{"disciplina":"Business Intelligence","mes":"2026-04","tipo":"Motivo da nota","texto":"Excelentes conteudos para aplicabilidade na prática para empresas de medio e grande porte. Para empresas menores se faz necessário criar uma maturidade"},{"disciplina":"Growth Marketing","mes":"2026-04","tipo":"Pontos positivos","texto":"ações práticas e casos."},{"disciplina":"Growth Marketing","mes":"2026-04","tipo":"Melhorias","texto":"poderiam disponibilizar um conteúdo em PDF para podermos usar e continuar lendo fora do ambiente de aula, isso facilita muito.,"},{"disciplina":"Growth Marketing","mes":"2026-04","tipo":"Melhorias","texto":"Nada"},{"disciplina":"Liderança além da Performance","mes":"2026-04","tipo":"Motivo da nota","texto":"Porque me fez refletir muito sobre a aplicação do conteúdo a minha realidade profissional"},{"disciplina":"Liderança além da Performance","mes":"2026-04","tipo":"Pontos positivos","texto":"O conteúdo abordado, os exemplos práticos e cases reais e a aplicação prática do conteúdo teórico"},{"disciplina":"Estratégia Baseada em Dados","mes":"2026-04","tipo":"Motivo da nota","texto":"As aulas com o prof. Mark Esposito traziam vários conceitos, mas senti que, ou pela tradução, ou pela forma de expor o conteúdo, que faltava complemento nas falas, dificultando um pouco o entendimento. Gosto do conteúdo, é algo que vejo e vivo na organização em que trabalho e isso facilitou a construção dos conceitos para mim."},{"disciplina":"Estratégia Baseada em Dados","mes":"2026-04","tipo":"Pontos positivos","texto":"O conceito e a visão de estratégia utilizando dados."},{"disciplina":"Estratégia Baseada em Dados","mes":"2026-04","tipo":"Melhorias","texto":"Material complementar, uma vez que os vídeos pareciam faltar uma parte dos conceitos."},{"disciplina":"Estratégia Baseada em Dados","mes":"2026-04","tipo":"Motivo da nota","texto":"Fui sincera, sempre sou nas avaliações. Entendo que tanto eu quanto a FDC tendem a ganhar com isso"},{"disciplina":"Estratégia Baseada em Dados","mes":"2026-04","tipo":"Pontos positivos","texto":"A validação do nosso modelo de gestão da empresa que atuo, mas a atenção a situações que não estão evoluindo por resistência cultural. Fiquei mais sensível a isso."},{"disciplina":"Estratégia Baseada em Dados","mes":"2026-04","tipo":"Melhorias","texto":"Não há"},{"disciplina":"Estratégia Empresarial","mes":"2026-04","tipo":"Motivo da nota","texto":"Há inúmeras oportunidades. Sugiro que contratem uma consultoria para avaliar os vídeos, os textos e a estruturação das informações. A aula online parece uma piada - difícil de acreditar que leva a chancela da FDC e que as pessoas pagaram para assistir essa \"aula\"."},{"disciplina":"Estratégia Empresarial","mes":"2026-04","tipo":"Pontos positivos","texto":"O tema é relevante."},{"disciplina":"Estratégia Empresarial","mes":"2026-04","tipo":"Melhorias","texto":"Inúmeras coisas. Assistam a aula online para começar o diagnóstico."},{"disciplina":"Estratégia Empresarial","mes":"2026-04","tipo":"Motivo da nota","texto":"Conhecimento"},{"disciplina":"Estratégia Empresarial","mes":"2026-04","tipo":"Pontos positivos","texto":"Domínio do assunto"},{"disciplina":"Estratégia Empresarial","mes":"2026-04","tipo":"Motivo da nota","texto":"Apenas a aula ao vivo não foi ao ar, entrei, assim como outros e fiquei meia hora logada sem nenhuma pessoa da FDC avisar o que estava acontecendo."},{"disciplina":"Estratégia Empresarial","mes":"2026-04","tipo":"Pontos positivos","texto":"novos conhecimentos para minha prática"},{"disciplina":"Estratégia Empresarial","mes":"2026-04","tipo":"Melhorias","texto":"contato da FDC nas ocorrencias"},{"disciplina":"Estratégia Empresarial","mes":"2026-04","tipo":"Motivo da nota","texto":"As aulas muito bem executadas pelo professor Jose Sarquis e professor Georges Blank, entusiasmo do professor durante a aula inteira, gostei muito da aula e material on line muito bom."},{"disciplina":"Estratégia Empresarial","mes":"2026-04","tipo":"Pontos positivos","texto":"Muito boas as aulas do professor Jose Sarquis Arakelian e George Blanc."},{"disciplina":"Estratégia Empresarial","mes":"2026-04","tipo":"Melhorias","texto":"Excelentes as aulas dos professores Jose Sarkis Arakelian e George Blank. A habilidade da aula ao vivo do professor Jose também aprendi mais pontos. Espero ter aprendido, tudo, vamos ver quando fizer o questionário na segunda tentativa. Realmente confirma todas as minhas expectativa do MBA da Dom Cabral esta aula e todo o material aprendido. O conteúdo e processo fundamentais. Principalmente o conteúdo. Essa disciplina e todas as outras disciplinas que fiz confirmam que ter ficado a noite e fim de semanas, valeram a pena, e também o pagamento das mensalidades. Pois acredito que minhas habilidades tenham aumentado muito. Podendo trabalhar até os 75 anos, no mercado corporativo."},{"disciplina":"Estratégia Empresarial","mes":"2026-04","tipo":"Motivo da nota","texto":"A dinâmica da aula transmite o conteúdo de forma orgânica e mantém a atenção aos temas ."},{"disciplina":"Estratégia Empresarial","mes":"2026-04","tipo":"Pontos positivos","texto":"Os exemplos , apresentação do material e o conteúdo"},{"disciplina":"Estratégia Empresarial","mes":"2026-04","tipo":"Pontos positivos","texto":"Assunto atualizado e aplicado à prática"},{"disciplina":"Estratégia Empresarial","mes":"2026-04","tipo":"Motivo da nota","texto":"Ela é extremamente indispensável em todos os contextos, inclusive, no meu Projeto de trabalho (Bikers Brain)."},{"disciplina":"Estratégia Empresarial","mes":"2026-04","tipo":"Melhorias","texto":"Já citei em outras avaliações: - ontem o Professor comentou que mais de 500 alunos estavam presentes na aula ao vivo. O tempo é curto."},{"disciplina":"Liderança além da Performance","mes":"2026-04","tipo":"Motivo da nota","texto":"Pela relevância do conteúdo."},{"disciplina":"Liderança além da Performance","mes":"2026-04","tipo":"Pontos positivos","texto":"Reflexão gerada e visão de futuro."},{"disciplina":"Liderança além da Performance","mes":"2026-04","tipo":"Melhorias","texto":"Tempo dos vídeos pode ser menor para deixar menos massivo."},{"disciplina":"Estratégia Empresarial","mes":"2026-04","tipo":"Melhorias","texto":"Gostei d tudo"},{"disciplina":"Fundamentos de GRC","mes":"2026-04","tipo":"Motivo da nota","texto":"Excelente. Uma aula fundamental para entender o conceito de GRC"},{"disciplina":"Fundamentos de GRC","mes":"2026-04","tipo":"Pontos positivos","texto":"A didática do professor e a metodologia da avaliação"},{"disciplina":"Liderança além da Performance","mes":"2026-04","tipo":"Motivo da nota","texto":"Apesar de muito interessante, volta a criticar a quantidade de conteudo com prazos atropelados. Matérias simultaneas, Bootcamp, e conteudo extenso das aulas tornam invival aprofudamento. O tempo se limita a assistir o conteudo obrigatório.e ainda assim sem oportundiade de muito aprofundamento."},{"disciplina":"Fundamentos de GRC","mes":"2026-04","tipo":"Motivo da nota","texto":"Tema extremamente importante para a sustentabilidade das empresas e conectadas com a estratégia das organizações."},{"disciplina":"Fundamentos de GRC","mes":"2026-04","tipo":"Pontos positivos","texto":"O conteúdo e a forma como o professor desenvolveu o conteúdo."},{"disciplina":"Fundamentos de GRC","mes":"2026-04","tipo":"Melhorias","texto":"Aulas on-line com maior interação entre o professor e os alunos."},{"disciplina":"Liderança além da Performance","mes":"2026-04","tipo":"Motivo da nota","texto":"Porque acredito que essa seja a disciplina mais importante da pós-graduação."},{"disciplina":"Liderança além da Performance","mes":"2026-04","tipo":"Pontos positivos","texto":"Apresentação dos quatro poderes quânticos da liderança nobre."},{"disciplina":"Liderança além da Performance","mes":"2026-04","tipo":"Melhorias","texto":"Sem sugestões."},{"disciplina":"Liderança p/ Resultados","mes":"2026-04","tipo":"Motivo da nota","texto":"o conteúdo foi excelente"},{"disciplina":"Liderança p/ Resultados","mes":"2026-04","tipo":"Pontos positivos","texto":"novos contextos de liderança e bons exemplos"},{"disciplina":"Liderança p/ Resultados","mes":"2026-04","tipo":"Melhorias","texto":"sempre que possível trazer exemplos práticos"},{"disciplina":"Análise de Negócios","mes":"2026-04","tipo":"Motivo da nota","texto":"Excelente disciplina. Clara, objetiva e ótima didática do professor."},{"disciplina":"Análise de Negócios","mes":"2026-04","tipo":"Melhorias","texto":"Nada"},{"disciplina":"Liderança p/ Resultados","mes":"2026-04","tipo":"Motivo da nota","texto":"Assunto estratégico, professor com muito conhecimento, didática e troca com os alunos"},{"disciplina":"Liderança p/ Resultados","mes":"2026-04","tipo":"Pontos positivos","texto":"Assunto, professor e networking"},{"disciplina":"Liderança p/ Resultados","mes":"2026-04","tipo":"Melhorias","texto":"sem comentários no momento, gostei muito da aula"},{"disciplina":"Operações e Logística c/ IA","mes":"2026-04","tipo":"Motivo da nota","texto":"Conteudo"},{"disciplina":"Operações e Logística c/ IA","mes":"2026-04","tipo":"Pontos positivos","texto":"Visão operacional"},{"disciplina":"Operações e Logística c/ IA","mes":"2026-04","tipo":"Melhorias","texto":"Quadro de notas geral e não um a uma."},{"disciplina":"Operações e Logística c/ IA","mes":"2026-04","tipo":"Motivo da nota","texto":"SCOR"},{"disciplina":"Operações e Logística c/ IA","mes":"2026-04","tipo":"Pontos positivos","texto":"Utilização da IA em projetos de logística e indústrias como meio disruptivo para as ações humanas"},{"disciplina":"Operações e Logística c/ IA","mes":"2026-04","tipo":"Melhorias","texto":"Nada"},{"disciplina":"Fundamentos de GRC","mes":"2026-04","tipo":"Motivo da nota","texto":"Bastant3e conteudo"},{"disciplina":"Fundamentos de GRC","mes":"2026-04","tipo":"Pontos positivos","texto":"Conteúdo teorico"},{"disciplina":"Fundamentos de GRC","mes":"2026-04","tipo":"Melhorias","texto":"Aula ao vivo não teve"},{"disciplina":"Liderança p/ Resultados","mes":"2026-04","tipo":"Motivo da nota","texto":"Gostei muito do professor, e da forma como ele abordou as aulas, só sinto falta de mais material didático."},{"disciplina":"Fundamentos de GRC","mes":"2026-04","tipo":"Motivo da nota","texto":"Conteúdo relevante, professor competente e experiente. Bons fundamentos. Material atualizado."},{"disciplina":"Fundamentos de GRC","mes":"2026-04","tipo":"Pontos positivos","texto":"Atualização e amplitude dos conteúdos."},{"disciplina":"Fundamentos de GRC","mes":"2026-04","tipo":"Melhorias","texto":"Trazer modelos de implantação do GRC E Benchmarking empresas de capital fechado, familiar, indústrias."},{"disciplina":"Operações e Logística c/ IA","mes":"2026-04","tipo":"Melhorias","texto":"muito teórica, falta aplicação prática com cases práticos nas ferramentas de IA... saio da disciplina sem saber aplicar na prática"},{"disciplina":"Operações e Logística c/ IA","mes":"2026-04","tipo":"Motivo da nota","texto":"Discipllina é muito aplicável na industria de mineração que trabalho."},{"disciplina":"Operações e Logística c/ IA","mes":"2026-04","tipo":"Pontos positivos","texto":"Entender como colocar os corretos guard rails da IA, limitações e possibilidades"},{"disciplina":"Operações e Logística c/ IA","mes":"2026-04","tipo":"Motivo da nota","texto":"Aplicabilidade real dos conceitos aprendidos"},{"disciplina":"Operações e Logística c/ IA","mes":"2026-04","tipo":"Pontos positivos","texto":"Experiencias reais, material didático, sequenciamento dos temas apresentados, aplicabilidade dos conceitos no segmento industrial"},{"disciplina":"Liderança p/ Resultados","mes":"2026-04","tipo":"Motivo da nota","texto":"Achei um pouco improdutivo a aula ao vivo sobre organograma"},{"disciplina":"Liderança p/ Resultados","mes":"2026-04","tipo":"Pontos positivos","texto":"Identificação da Autoavaliação"},{"disciplina":"Liderança p/ Resultados","mes":"2026-04","tipo":"Melhorias","texto":"Como ser um bom líder, na execução"},{"disciplina":"Operações e Logística c/ IA","mes":"2026-04","tipo":"Motivo da nota","texto":"Consegui aplicar os aprendizados na minha rotina."},{"disciplina":"Operações e Logística c/ IA","mes":"2026-04","tipo":"Pontos positivos","texto":"Os exemplos práticos."},{"disciplina":"Operações e Logística c/ IA","mes":"2026-04","tipo":"Melhorias","texto":"A fala dos professores poderia ser acompanhada de slides para organizar melhor a evolução do conteúdo."},{"disciplina":"Operações e Logística c/ IA","mes":"2026-04","tipo":"Motivo da nota","texto":"O professor abordou o tema, a forma de defender a implantação e business case. Ele foi completo"},{"disciplina":"Operações e Logística c/ IA","mes":"2026-04","tipo":"Pontos positivos","texto":"Todo o conteúdo, principalmente abordar estratégias de implantação. Todos os professores deveriam fazer isso ou ter uma cadeira específica pra isso."},{"disciplina":"Operações e Logística c/ IA","mes":"2026-04","tipo":"Melhorias","texto":"nesta cadeira, explorar mais os conteúdos. A quantidade de material é muito pequeno"},{"disciplina":"Análise de Negócios","mes":"2026-04","tipo":"Motivo da nota","texto":"Matéria extremamente complexa, ja assistir mais vezes, me deixou bem incomodada. pela complexidades e importância do material, análise de dados pra mim se tornou um dos meus desafios diários."},{"disciplina":"Análise de Negócios","mes":"2026-04","tipo":"Pontos positivos","texto":"como refinar os dados que possuo, na gestão da minha empresa, quais as perguntas certas."},{"disciplina":"Análise de Negócios","mes":"2026-04","tipo":"Melhorias","texto":"um prazo maior para estudar esse material."},{"disciplina":"Operações e Logística c/ IA","mes":"2026-04","tipo":"Melhorias","texto":"Aula ao vivo mais dinâmica (apesar do excelente conhecimento do professor)"},{"disciplina":"Liderança p/ Resultados","mes":"2026-04","tipo":"Motivo da nota","texto":"Achei a disciplina ótima, o prof criou um conteúdo muito claro e aplicável no dia a dia da liderança. Muitos dos conceitos teóricos apresentados foram novos pra mim e achei muito interessante pra minha reflexão profissional."},{"disciplina":"Liderança p/ Resultados","mes":"2026-04","tipo":"Pontos positivos","texto":"O conteúdo e a forma que foi apresentado."},{"disciplina":"Liderança p/ Resultados","mes":"2026-04","tipo":"Motivo da nota","texto":"Didática do professor"},{"disciplina":"Liderança p/ Resultados","mes":"2026-04","tipo":"Pontos positivos","texto":"Conectar estratégia com desenvolvimento de lideres"},{"disciplina":"Liderança p/ Resultados","mes":"2026-04","tipo":"Melhorias","texto":"Não se aplica"}],"participacao":{"Análise de Negócios":{"Não participei, mas assisti à gravação":1,"Sim, participei":3},"Bootcamps":{"Não participei, mas assisti à gravação":3,"Sim, participei":42},"Business Intelligence":{"Não participei, mas assisti à gravação":3,"Sim, participei":3},"Cultura Organizacional":{"Não participei, mas assisti à gravação":8,"Sim, participei":5},"Estratégia Baseada em Dados":{"Não participei e nem assisti à gravação":6,"Não participei, mas assisti à gravação":2,"Não tive disponibilidade":1,"Sim, participei":4},"Estratégia Empresarial":{"Não participei e nem assisti à gravação":5,"Não participei, mas assisti à gravação":77,"Não tive disponibilidade":5,"Sim, participei":65},"Fundamentos de GRC":{"Não participei e nem assisti à gravação":2,"Não participei, mas assisti à gravação":1,"Sim, participei":2},"Futurismo":{"Não participei e nem assisti à gravação":3,"Não participei, mas assisti à gravação":67,"Não tive disponibilidade":2,"Sim, participei":138},"Gestão de Pessoas":{"Não participei, mas assisti à gravação":16,"Sim, participei":16},"Governança Clínica":{"Não participei e nem assisti à gravação":1,"Não participei, mas assisti à gravação":6,"Não tive disponibilidade":1,"Sim, participei":12},"Growth Marketing":{"Não participei, mas assisti à gravação":10,"Sim, participei":3},"Inteligência Competitiva":{"Não participei e nem assisti à gravação":1,"Não participei, mas assisti à gravação":12,"Não tive disponibilidade":1,"Sim, participei":12},"Liderança além da Performance":{"Não participei, mas assisti à gravação":7,"Sim, participei":2},"Liderança p/ Resultados":{"Não participei, mas assisti à gravação":6,"Sim, participei":4},"Líder de Si":{"Não participei e nem assisti à gravação":4,"Não participei, mas assisti à gravação":95,"Não tive disponibilidade":3,"Sim, participei":133},"Modelagem de Ecossistemas":{"Não lembrei":1,"Não participei e nem assisti à gravação":13,"Não participei, mas assisti à gravação":83,"Não tive disponibilidade":8,"Não tive interesse":1,"Sim, participei":176},"Operações e Logística c/ IA":{"Não participei, mas assisti à gravação":4,"Sim, participei":8},"Projeção de Cenários c/ IA":{"Não participei, mas assisti à gravação":27,"Sim, participei":25},"Simulação Empresarial":{"Não participei e nem assisti à gravação":1,"Não participei, mas assisti à gravação":25,"Não tive interesse":1,"Sim, participei":18},"Visão Sistêmica":{"Não participei e nem assisti à gravação":7,"Não participei, mas assisti à gravação":104,"Não tive disponibilidade":6,"Sim, participei":293}},"meses":["2025-12","2026-01","2026-02","2026-03","2026-04"],"kpis_mes":{"Análise de Negócios": {"2026-04": {"media_geral": 9.17, "total_respostas": 4, "nps": 100.0}}, "Bootcamps": {"2026-03": {"media_geral": 8.62, "total_respostas": 7, "nps": 57.1}, "2026-04": {"media_geral": 8.81, "total_respostas": 38, "nps": 71.1}}, "Business Intelligence": {"2026-03": {"media_geral": 9.0, "total_respostas": 2, "nps": 100.0}, "2026-04": {"media_geral": 8.75, "total_respostas": 4, "nps": 100.0}}, "Cultura Organizacional": {"2026-03": {"media_geral": 8.5, "total_respostas": 3, "nps": 33.3}, "2026-04": {"media_geral": 9.37, "total_respostas": 10, "nps": 90.0}}, "Estratégia Baseada em Dados": {"2026-03": {"media_geral": 8.0, "total_respostas": 3, "nps": 0.0}, "2026-04": {"media_geral": 8.94, "total_respostas": 9, "nps": 77.8}}, "Estratégia Empresarial": {"2026-03": {"media_geral": 10.0, "total_respostas": 1, "nps": 100.0}, "2026-04": {"media_geral": 9.01, "total_respostas": 146, "nps": 72.6}}, "Fundamentos de GRC": {"2026-04": {"media_geral": 9.71, "total_respostas": 5, "nps": 100.0}}, "Futurismo": {"2026-02": {"media_geral": 8.89, "total_respostas": 21, "nps": 76.2}, "2026-03": {"media_geral": 9.05, "total_respostas": 161, "nps": 75.8}, "2026-04": {"media_geral": 9.24, "total_respostas": 26, "nps": 80.8}}, "Gestão de Pessoas": {"2026-03": {"media_geral": 7.83, "total_respostas": 3, "nps": 0.0}, "2026-04": {"media_geral": 8.9, "total_respostas": 29, "nps": 75.9}}, "Governança Clínica": {"2026-03": {"media_geral": 9.06, "total_respostas": 6, "nps": 83.3}, "2026-04": {"media_geral": 9.17, "total_respostas": 13, "nps": 76.9}}, "Growth Marketing": {"2026-03": {"media_geral": 9.67, "total_respostas": 1, "nps": 100.0}, "2026-04": {"media_geral": 9.6, "total_respostas": 12, "nps": 100.0}}, "Inteligência Competitiva": {"2026-03": {"media_geral": 8.17, "total_respostas": 7, "nps": 57.1}, "2026-04": {"media_geral": 8.35, "total_respostas": 18, "nps": 72.2}}, "Liderança além da Performance": {"2026-04": {"media_geral": 8.44, "total_respostas": 9, "nps": 66.7}}, "Liderança p/ Resultados": {"2026-04": {"media_geral": 9.18, "total_respostas": 10, "nps": 90.0}}, "Líder de Si": {"2025-12": {"media_geral": 9.03, "total_respostas": 51, "nps": 88.2}, "2026-01": {"media_geral": 8.42, "total_respostas": 15, "nps": 46.7}, "2026-02": {"media_geral": 9.23, "total_respostas": 6, "nps": 83.3}, "2026-03": {"media_geral": 8.99, "total_respostas": 158, "nps": 79.7}, "2026-04": {"media_geral": 8.55, "total_respostas": 5, "nps": 60.0}}, "Modelagem de Ecossistemas": {"2026-01": {"media_geral": 6.2, "total_respostas": 1, "nps": 0.0}, "2026-02": {"media_geral": 8.83, "total_respostas": 147, "nps": 67.3}, "2026-03": {"media_geral": 8.89, "total_respostas": 6, "nps": 50.0}, "2026-04": {"media_geral": 8.57, "total_respostas": 118, "nps": 61.9}}, "Operações e Logística c/ IA": {"2026-04": {"media_geral": 9.1, "total_respostas": 12, "nps": 58.3}}, "Projeção de Cenários c/ IA": {"2026-03": {"media_geral": 9.68, "total_respostas": 11, "nps": 90.9}, "2026-04": {"media_geral": 9.2, "total_respostas": 41, "nps": 78.0}}, "Simulação Empresarial": {"2026-03": {"media_geral": 8.17, "total_respostas": 16, "nps": 50.0}, "2026-04": {"media_geral": 8.71, "total_respostas": 28, "nps": 67.9}}, "Visão Sistêmica": {"2026-01": {"media_geral": 8.36, "total_respostas": 41, "nps": 65.9}, "2026-02": {"media_geral": 8.8, "total_respostas": 233, "nps": 66.5}, "2026-03": {"media_geral": 8.67, "total_respostas": 54, "nps": 61.1}, "2026-04": {"media_geral": 8.77, "total_respostas": 76, "nps": 65.8}}},"heatmap_mes":{"Análise de Negócios": {"2026-04": {"Conhecimento": 8.5, "Conteúdo/Materiais": 9.75, "Habilidades": 8.88, "NPS": 100.0, "Plataforma": 9.0, "Professor": 10.0}}, "Bootcamps": {"2026-03": {"Conhecimento": 9.0, "Conteúdo/Materiais": 9.29, "Habilidades": 8.64, "NPS": 57.1, "Plataforma": 7.57, "Professor": 8.57}, "2026-04": {"Conhecimento": 9.05, "Conteúdo/Materiais": 8.79, "Habilidades": 8.79, "NPS": 71.1, "Plataforma": 8.58, "Professor": 8.84}}, "Business Intelligence": {"2026-03": {"Conhecimento": 9.5, "Conteúdo/Materiais": 9.0, "Habilidades": 9.0, "NPS": 100.0, "Plataforma": 9.0, "Professor": 8.5}, "2026-04": {"Conhecimento": 9.0, "Conteúdo/Materiais": 8.5, "Habilidades": 8.5, "NPS": 100.0, "Plataforma": 9.75, "Professor": 8.25}}, "Cultura Organizacional": {"2026-03": {"Conhecimento": 8.67, "Conteúdo/Materiais": 8.67, "Habilidades": 8.17, "NPS": 33.3, "Plataforma": 9.0, "Professor": 8.33}, "2026-04": {"Conhecimento": 9.4, "Conteúdo/Materiais": 9.6, "Habilidades": 8.9, "NPS": 90.0, "Plataforma": 9.5, "Professor": 9.9}}, "Estratégia Baseada em Dados": {"2026-03": {"Conhecimento": 8.0, "Conteúdo/Materiais": 8.33, "Habilidades": 6.4, "NPS": 0.0, "Plataforma": 9.33, "Professor": 9.0}, "2026-04": {"Conhecimento": 8.78, "Conteúdo/Materiais": 9.33, "Habilidades": 8.46, "NPS": 77.8, "Plataforma": 9.56, "Professor": 8.78}}, "Estratégia Empresarial": {"2026-03": {"Conhecimento": 10.0, "Conteúdo/Materiais": 10.0, "Habilidades": 10.0, "NPS": 100.0, "Plataforma": 10.0, "Professor": 10.0}, "2026-04": {"Conhecimento": 8.99, "Conteúdo/Materiais": 9.05, "Habilidades": 8.73, "NPS": 72.6, "Plataforma": 9.26, "Professor": 9.3}}, "Fundamentos de GRC": {"2026-04": {"Conhecimento": 9.8, "Conteúdo/Materiais": 9.6, "Habilidades": 9.62, "NPS": 100.0, "Plataforma": 9.8, "Professor": 9.8}}, "Futurismo": {"2026-02": {"Conhecimento": 9.05, "Conteúdo/Materiais": 8.95, "Habilidades": 8.54, "NPS": 76.2, "Plataforma": 8.86, "Professor": 9.38}, "2026-03": {"Conhecimento": 9.28, "Conteúdo/Materiais": 9.01, "Habilidades": 8.81, "NPS": 75.8, "Plataforma": 9.03, "Professor": 9.34}, "2026-04": {"Conhecimento": 9.31, "Conteúdo/Materiais": 8.92, "Habilidades": 9.23, "NPS": 80.8, "Plataforma": 9.23, "Professor": 9.5}}, "Gestão de Pessoas": {"2026-03": {"Conhecimento": 8.33, "Conteúdo/Materiais": 7.67, "Habilidades": 6.83, "NPS": 0.0, "Plataforma": 9.0, "Professor": 8.33}, "2026-04": {"Conhecimento": 8.79, "Conteúdo/Materiais": 8.9, "Habilidades": 8.64, "NPS": 75.9, "Plataforma": 9.31, "Professor": 9.14}}, "Governança Clínica": {"2026-03": {"Conhecimento": 9.33, "Conteúdo/Materiais": 9.0, "Habilidades": 8.83, "NPS": 83.3, "Plataforma": 8.83, "Professor": 9.5}, "2026-04": {"Conhecimento": 9.23, "Conteúdo/Materiais": 9.15, "Habilidades": 9.08, "NPS": 76.9, "Plataforma": 9.23, "Professor": 9.23}}, "Growth Marketing": {"2026-03": {"Conhecimento": 10.0, "Conteúdo/Materiais": 9.0, "Habilidades": 10.0, "NPS": 100.0, "Plataforma": 10.0, "Professor": 9.0}, "2026-04": {"Conhecimento": 9.92, "Conteúdo/Materiais": 9.83, "Habilidades": 9.42, "NPS": 100.0, "Plataforma": 9.25, "Professor": 9.75}}, "Inteligência Competitiva": {"2026-03": {"Conhecimento": 8.0, "Conteúdo/Materiais": 8.43, "Habilidades": 7.64, "NPS": 57.1, "Plataforma": 8.43, "Professor": 8.86}, "2026-04": {"Conhecimento": 8.67, "Conteúdo/Materiais": 8.44, "Habilidades": 8.06, "NPS": 72.2, "Plataforma": 8.17, "Professor": 8.67}}, "Liderança além da Performance": {"2026-04": {"Conhecimento": 8.56, "Conteúdo/Materiais": 8.67, "Habilidades": 8.28, "NPS": 66.7, "Plataforma": 8.44, "Professor": 8.44}}, "Liderança p/ Resultados": {"2026-04": {"Conhecimento": 9.0, "Conteúdo/Materiais": 9.2, "Habilidades": 9.05, "NPS": 90.0, "Plataforma": 9.2, "Professor": 9.6}}, "Líder de Si": {"2025-12": {"Conhecimento": 9.27, "Conteúdo/Materiais": 9.27, "Habilidades": 8.73, "NPS": 88.2, "Plataforma": 8.45, "Professor": 9.73}, "2026-01": {"Conhecimento": 8.73, "Conteúdo/Materiais": 8.73, "Habilidades": 8.0, "NPS": 46.7, "Plataforma": 8.47, "Professor": 8.6}, "2026-02": {"Conhecimento": 9.33, "Conteúdo/Materiais": 9.5, "Habilidades": 8.45, "NPS": 83.3, "Plataforma": 9.83, "Professor": 9.67}, "2026-03": {"Conhecimento": 9.11, "Conteúdo/Materiais": 9.23, "Habilidades": 8.62, "NPS": 79.7, "Plataforma": 8.78, "Professor": 9.58}, "2026-04": {"Conhecimento": 8.8, "Conteúdo/Materiais": 8.2, "Habilidades": 8.11, "NPS": 60.0, "Plataforma": 9.6, "Professor": 8.4}}, "Modelagem de Ecossistemas": {"2026-01": {"Conhecimento": 10.0, "Conteúdo/Materiais": 10.0, "Habilidades": 7.0, "NPS": 0.0, "Plataforma": 0.0, "Professor": 4.0}, "2026-02": {"Conhecimento": 8.99, "Conteúdo/Materiais": 8.93, "Habilidades": 8.47, "NPS": 67.3, "Plataforma": 8.95, "Professor": 9.15}, "2026-03": {"Conhecimento": 9.0, "Conteúdo/Materiais": 9.0, "Habilidades": 8.67, "NPS": 50.0, "Plataforma": 9.0, "Professor": 9.0}, "2026-04": {"Conhecimento": 8.7, "Conteúdo/Materiais": 8.79, "Habilidades": 8.09, "NPS": 61.9, "Plataforma": 8.9, "Professor": 8.86}}, "Operações e Logística c/ IA": {"2026-04": {"Conhecimento": 9.33, "Conteúdo/Materiais": 9.17, "Habilidades": 8.88, "NPS": 58.3, "Plataforma": 9.42, "Professor": 8.92}}, "Projeção de Cenários c/ IA": {"2026-03": {"Conhecimento": 9.64, "Conteúdo/Materiais": 9.45, "Habilidades": 9.68, "NPS": 90.9, "Plataforma": 9.82, "Professor": 9.82}, "2026-04": {"Conhecimento": 9.46, "Conteúdo/Materiais": 9.22, "Habilidades": 8.84, "NPS": 78.0, "Plataforma": 9.32, "Professor": 9.51}}, "Simulação Empresarial": {"2026-03": {"Conhecimento": 8.38, "Conteúdo/Materiais": 7.94, "Habilidades": 8.12, "NPS": 50.0, "Plataforma": 8.12, "Professor": 8.31}, "2026-04": {"Conhecimento": 8.96, "Conteúdo/Materiais": 8.89, "Habilidades": 8.36, "NPS": 67.9, "Plataforma": 8.82, "Professor": 8.82}}, "Visão Sistêmica": {"2026-01": {"Conhecimento": 8.32, "Conteúdo/Materiais": 8.54, "Habilidades": 7.7, "NPS": 65.9, "Plataforma": 8.73, "Professor": 9.15}, "2026-02": {"Conhecimento": 8.95, "Conteúdo/Materiais": 8.9, "Habilidades": 8.48, "NPS": 66.5, "Plataforma": 8.81, "Professor": 9.19}, "2026-03": {"Conhecimento": 8.59, "Conteúdo/Materiais": 8.63, "Habilidades": 8.39, "NPS": 61.1, "Plataforma": 8.87, "Professor": 9.17}, "2026-04": {"Conhecimento": 8.92, "Conteúdo/Materiais": 8.78, "Habilidades": 8.32, "NPS": 65.8, "Plataforma": 9.13, "Professor": 9.13}}},"nps_dist_mes":{"Análise de Negócios": {"2026-04": {"10": 4}}, "Bootcamps": {"2026-03": {"10": 3, "9": 2, "7": 1, "4": 1}, "2026-04": {"10": 21, "9": 9, "8": 3, "7": 2, "0": 1, "5": 1, "3": 1}}, "Business Intelligence": {"2026-03": {"10": 1, "9": 1}, "2026-04": {"9": 4}}, "Cultura Organizacional": {"2026-03": {"9": 1, "7": 1, "8": 1}, "2026-04": {"10": 9, "7": 1}}, "Estratégia Baseada em Dados": {"2026-03": {"8": 1, "9": 1, "6": 1}, "2026-04": {"10": 5, "9": 2, "8": 2}}, "Estratégia Empresarial": {"2026-03": {"10": 1}, "2026-04": {"10": 89, "9": 26, "8": 17, "7": 5, "6": 4, "0": 2, "5": 2, "4": 1}}, "Fundamentos de GRC": {"2026-04": {"10": 4, "9": 1}}, "Futurismo": {"2026-02": {"10": 14, "9": 4, "8": 1, "6": 1, "3": 1}, "2026-03": {"10": 109, "9": 21, "8": 16, "7": 7, "6": 4, "5": 2, "4": 1, "3": 1}, "2026-04": {"10": 19, "8": 5, "9": 2}}, "Gestão de Pessoas": {"2026-03": {"8": 1, "10": 1, "6": 1}, "2026-04": {"10": 20, "9": 4, "8": 2, "7": 1, "5": 1, "1": 1}}, "Governança Clínica": {"2026-03": {"10": 3, "9": 2, "8": 1}, "2026-04": {"10": 8, "9": 3, "8": 1, "5": 1}}, "Growth Marketing": {"2026-03": {"10": 1}, "2026-04": {"10": 10, "9": 2}}, "Inteligência Competitiva": {"2026-03": {"10": 4, "7": 2, "8": 1}, "2026-04": {"10": 7, "9": 7, "8": 2, "7": 1, "5": 1}}, "Liderança além da Performance": {"2026-04": {"10": 6, "1": 1, "9": 1, "7": 1}}, "Liderança p/ Resultados": {"2026-04": {"10": 6, "9": 3, "8": 1}}, "Líder de Si": {"2025-12": {"10": 36, "9": 10, "8": 2, "7": 2, "6": 1}, "2026-01": {"10": 5, "9": 4, "8": 3, "3": 2, "7": 1}, "2026-02": {"10": 5, "8": 1}, "2026-03": {"10": 111, "9": 20, "8": 17, "7": 5, "6": 2, "5": 2, "4": 1}, "2026-04": {"10": 4, "0": 1}}, "Modelagem de Ecossistemas": {"2026-01": {"8": 1}, "2026-02": {"10": 80, "9": 29, "8": 20, "7": 8, "6": 5, "5": 4, "3": 1}, "2026-03": {"10": 3, "7": 2, "8": 1}, "2026-04": {"10": 58, "9": 26, "8": 13, "7": 10, "6": 3, "5": 3, "0": 3, "2": 1, "4": 1}}, "Operações e Logística c/ IA": {"2026-04": {"10": 8, "9": 1, "6": 1, "4": 1, "8": 1}}, "Projeção de Cenários c/ IA": {"2026-03": {"10": 9, "9": 1, "8": 1}, "2026-04": {"10": 27, "8": 8, "9": 5, "7": 1}}, "Simulação Empresarial": {"2026-03": {"9": 6, "10": 5, "7": 1, "1": 1, "0": 1, "8": 1, "6": 1}, "2026-04": {"10": 17, "8": 4, "7": 3, "9": 3, "1": 1}}, "Visão Sistêmica": {"2026-01": {"10": 24, "9": 7, "7": 4, "5": 2, "8": 2, "2": 1, "3": 1}, "2026-02": {"10": 128, "9": 46, "8": 28, "7": 12, "5": 7, "6": 5, "4": 3, "2": 2, "1": 1, "3": 1}, "2026-03": {"10": 27, "8": 10, "9": 9, "7": 5, "6": 1, "2": 1, "3": 1}, "2026-04": {"10": 40, "9": 15, "8": 14, "7": 2, "6": 2, "4": 1, "3": 1, "5": 1}}},"q_dist_mes":{"2026-01": {"Conhecimento": {"1-4": 3, "5-6": 4, "7-8": 13, "9-10": 37}, "Habilidades": {"1-4": 11, "5-6": 10, "7-8": 31, "9-10": 60}, "Conteúdo/Materiais": {"1-4": 3, "5-6": 4, "7-8": 12, "9-10": 38}, "Plataforma": {"1-4": 2, "5-6": 4, "7-8": 15, "9-10": 36}, "Professor": {"1-4": 2, "5-6": 5, "7-8": 5, "9-10": 45}, "NPS": {"1-4": 4, "5-6": 2, "7-8": 11, "9-10": 40}}, "2025-12": {"Conhecimento": {"1-4": 0, "5-6": 0, "7-8": 9, "9-10": 42}, "Habilidades": {"1-4": 2, "5-6": 6, "7-8": 24, "9-10": 67}, "Conteúdo/Materiais": {"1-4": 0, "5-6": 0, "7-8": 10, "9-10": 41}, "Plataforma": {"1-4": 5, "5-6": 2, "7-8": 10, "9-10": 34}, "Professor": {"1-4": 0, "5-6": 0, "7-8": 4, "9-10": 47}, "NPS": {"1-4": 0, "5-6": 1, "7-8": 4, "9-10": 46}}, "2026-02": {"Conhecimento": {"1-4": 4, "5-6": 16, "7-8": 111, "9-10": 276}, "Habilidades": {"1-4": 29, "5-6": 65, "7-8": 234, "9-10": 472}, "Conteúdo/Materiais": {"1-4": 3, "5-6": 20, "7-8": 104, "9-10": 280}, "Plataforma": {"1-4": 12, "5-6": 19, "7-8": 91, "9-10": 285}, "Professor": {"1-4": 7, "5-6": 17, "7-8": 59, "9-10": 324}, "NPS": {"1-4": 9, "5-6": 22, "7-8": 70, "9-10": 306}}, "2026-03": {"Conhecimento": {"1-4": 6, "5-6": 15, "7-8": 94, "9-10": 324}, "Habilidades": {"1-4": 25, "5-6": 45, "7-8": 267, "9-10": 536}, "Conteúdo/Materiais": {"1-4": 6, "5-6": 13, "7-8": 103, "9-10": 317}, "Plataforma": {"1-4": 8, "5-6": 19, "7-8": 112, "9-10": 300}, "Professor": {"1-4": 4, "5-6": 9, "7-8": 65, "9-10": 361}, "NPS": {"1-4": 8, "5-6": 14, "7-8": 75, "9-10": 342}}, "2026-04": {"Conhecimento": {"1-4": 9, "5-6": 23, "7-8": 134, "9-10": 447}, "Habilidades": {"1-4": 37, "5-6": 84, "7-8": 329, "9-10": 754}, "Conteúdo/Materiais": {"1-4": 11, "5-6": 24, "7-8": 128, "9-10": 450}, "Plataforma": {"1-4": 12, "5-6": 18, "7-8": 108, "9-10": 475}, "Professor": {"1-4": 16, "5-6": 19, "7-8": 97, "9-10": 481}, "NPS": {"1-4": 17, "5-6": 20, "7-8": 100, "9-10": 476}}},"disciplinas":["Análise de Negócios","Bootcamps","Business Intelligence","Cultura Organizacional","Estratégia Baseada em Dados","Estratégia Empresarial","Fundamentos de GRC","Futurismo","Gestão de Pessoas","Governança Clínica","Growth Marketing","Inteligência Competitiva","Liderança além da Performance","Liderança p/ Resultados","Líder de Si","Modelagem de Ecossistemas","Operações e Logística c/ IA","Projeção de Cenários c/ IA","Simulação Empresarial","Visão Sistêmica"],"hm_questions":["Conhecimento","Habilidades","Conteúdo/Materiais","Plataforma","Professor","NPS"]};
+
+// STATE
+let selD=new Set(D.disciplinas),selM='all',curV='overview',ctype='all';
+
+// PALETTE — warm, vibrant, readable on light bg
+const PAL=[
+  '#65266d','#ff834f','#1a5fa8','#0d7a4a','#9a6e00',
+  '#c0392b','#6d3b8a','#d4620a','#1a7a6e','#7a5200',
+  '#8b1a5a','#2874a6','#1e8449','#884ea0','#cb4335',
+  '#1f618d','#27ae60','#e67e22','#8e44ad','#16a085'
+];
+const dc={};
+D.disciplinas.forEach((d,i)=>dc[d]=PAL[i%PAL.length]);
+
+// TOOLTIP
+const TT=document.getElementById('tt');
+function tip(e,h){TT.innerHTML=h;TT.style.opacity='1';mv(e);}
+function mv(e){TT.style.left=(e.clientX+14)+'px';TT.style.top=(e.clientY-38)+'px';}
+function ht(){TT.style.opacity='0';}
+function eh(s){return(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+// DISC LIST
+function buildDiscs(){
+  document.getElementById('disc-list').innerHTML=D.disciplinas.map(d=>{
+    const k=D.kpis.find(x=>x.disc_label===d);
+    return`<div class="disc-item${selD.has(d)?' active':''}" onclick="toggleDisc(this,'${d.replace(/\\/g,'\\\\').replace(/'/g,"\\'")}')" title="${d}">
+      <div class="disc-dot" style="background:${dc[d]}"></div>
+      <span class="disc-nm">${d}</span>
+      <span class="disc-ct">${k?k.total_respostas:''}</span>
+    </div>`;
+  }).join('');
+  syncQBtns();
+}
+
+function syncQBtns(){
+  const a=document.getElementById('btn-all');
+  const n=document.getElementById('btn-none');
+  if(selD.size===D.disciplinas.length){a.classList.add('active');n.classList.remove('active');}
+  else if(selD.size===0){n.classList.add('active');a.classList.remove('active');}
+  else{a.classList.remove('active');n.classList.remove('active');}
+}
+
+function toggleDisc(el,d){
+  selD.has(d)?selD.delete(d):selD.add(d);
+  el.classList.toggle('active');
+  syncQBtns();render();
+}
+function quickAll(){D.disciplinas.forEach(d=>selD.add(d));buildDiscs();render();}
+function quickNone(){selD.clear();buildDiscs();render();}
+
+// MONTHS
+function buildMonths(){
+  document.getElementById('mpills').innerHTML=['all',...D.meses].map(m=>
+    `<span class="mpill${selM===m?' active':''}" onclick="setM('${m}',this)">${m==='all'?'Todos':m.replace('-','/')}</span>`
+  ).join('');
+}
+function setM(m,el){
+  selM=m;
+  document.querySelectorAll('.mpill').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active');render();
+}
+
+// VIEW
+function setView(v,el){
+  curV=v;
+  document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));
+  document.getElementById('view-'+v).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(x=>x.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('tb-title').textContent={overview:'Visão Geral',perguntas:'Por Pergunta',comparativo:'Comparativo',evolucao:'Evolução',comentarios:'Comentários'}[v];
+  render();
+}
+
+function aKpis(){
+  if(selM==='all') return D.kpis.filter(k=>selD.has(k.disc_label));
+  // Build kpis for selected month from kpis_mes
+  return D.disciplinas.filter(d=>selD.has(d)).map(d=>{
+    const m=(D.kpis_mes[d]||{})[selM];
+    if(!m) return null;
+    return{disc_label:d, media_geral:m.media_geral, total_respostas:m.total_respostas, nps:m.nps};
+  }).filter(Boolean);
+}
+
+// HEAT COLORS — light theme, solid fills, dark text for contrast
+// FAROL — gatilho FDC: nota ≥8 = verde, 7–7.9 = amarelo, <7 = vermelho
+function hc(v){
+  if(v==null) return{bg:'#f0eeea',tx:'#9a9690',bd:'#dedad2'};
+  if(v>=8)    return{bg:'#e8f5e9',tx:'#1a7a3a',bd:'#66bb6a'};  // Verde — zona segura
+  if(v>=7)    return{bg:'#fff8e1',tx:'#c17000',bd:'#ffb300'};  // Amarelo — atenção
+  if(v>=5)    return{bg:'#fff3e0',tx:'#bf360c',bd:'#ff7043'};  // Laranja — desvio
+  return           {bg:'#ffebee',tx:'#b71c1c',bd:'#ef5350'};   // Vermelho — risco
+}
+// FAROL NPS — ≥60 verde, 40–59 amarelo, 20–39 laranja, <20 vermelho
+function hcNPS(v){
+  if(v==null) return{bg:'#f0eeea',tx:'#9a9690',bd:'#dedad2'};
+  if(v>=60)   return{bg:'#e8f5e9',tx:'#1a7a3a',bd:'#66bb6a'};  // Verde
+  if(v>=40)   return{bg:'#fff8e1',tx:'#c17000',bd:'#ffb300'};  // Amarelo
+  if(v>=20)   return{bg:'#fff3e0',tx:'#bf360c',bd:'#ff7043'};  // Laranja
+  return           {bg:'#ffebee',tx:'#b71c1c',bd:'#ef5350'};   // Vermelho
+}
+
+// ── RENDER ───────────────────────────────────────────
+function render(){
+  if(curV==='overview')renderOV();
+  else if(curV==='perguntas')renderHM();
+  else if(curV==='comparativo')renderCMP();
+  else if(curV==='evolucao')renderEV();
+  else if(curV==='comentarios')renderCMT();
+}
+
+// OVERVIEW
+function renderOV(){
+  const kpis=aKpis();
+  if(!kpis.length){document.getElementById('kpi-row').innerHTML='<div class="empty" style="grid-column:span 4">Selecione ao menos uma disciplina.</div>';return;}
+  const tr=kpis.reduce((s,k)=>s+k.total_respostas,0);
+  const am=(kpis.reduce((s,k)=>s+k.media_geral*k.total_respostas,0)/tr).toFixed(2);
+  const an=(kpis.reduce((s,k)=>s+(k.nps||0),0)/kpis.length).toFixed(1);
+  const best=kpis.reduce((a,b)=>a.media_geral>b.media_geral?a:b);
+  const worst=kpis.reduce((a,b)=>a.media_geral<b.media_geral?a:b);
+
+  document.getElementById('alert-area').innerHTML=worst.media_geral<8
+    ?`<div class="alert"><div class="a-dot">!</div><span><strong>${worst.disc_label}</strong> apresenta a menor média geral: <strong>${worst.media_geral}</strong> — verificação recomendada.</span></div>`:'';
+
+  const mc=parseFloat(am)>=8?'var(--green)':parseFloat(am)>=7?'var(--yellow)':'var(--red)';
+  const nc=parseFloat(an)>=60?'var(--green)':parseFloat(an)>=40?'var(--yellow)':parseFloat(an)>=20?'var(--yellow)':'var(--red)';
+
+  document.getElementById('kpi-row').innerHTML=`
+    <div class="kpi-card">
+      <div class="kpi-lbl">Média Geral</div>
+      <div class="kpi-val" style="color:${mc}">${am}</div>
+      <div class="kpi-sub">Escala 0 – 10</div>
+      <div class="kpi-track"><div class="kpi-fill" style="width:${am*10}%;background:linear-gradient(90deg,var(--primary),var(--accent))"></div></div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-lbl">Total de Respostas</div>
+      <div class="kpi-val" style="color:var(--primary)">${tr.toLocaleString('pt-BR')}</div>
+      <div class="kpi-sub">${kpis.length} disciplina${kpis.length>1?'s':''} selecionada${kpis.length>1?'s':''}</div>
+      <div class="kpi-track"><div class="kpi-fill" style="width:${Math.min(100,tr/20*100)}%;background:var(--accent)"></div></div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-lbl">NPS das Disciplinas</div>
+      <div class="kpi-val" style="color:${nc}">${parseFloat(an)>0?'+':''}${an}</div>
+      <div class="kpi-sub">Escala −100 a +100 · (% Prom. − % Det.)</div>
+      <div class="kpi-track"><div class="kpi-fill" style="width:${Math.min(100,(parseFloat(an)+100)/2)}%;background:${nc}"></div></div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-lbl">Melhor Avaliada</div>
+      <div class="kpi-val" style="font-size:15px;color:var(--green);margin-top:8px;line-height:1.35">${best.disc_label}</div>
+      <div class="kpi-sub">Média ${best.media_geral} · ${best.total_respostas} respostas</div>
+    </div>`;
+
+  const sorted=[...kpis].sort((a,b)=>b.media_geral-a.media_geral);
+  document.getElementById('rank-bars').innerHTML=sorted.map(k=>{
+    const h=Math.round((k.media_geral/10)*96);
+    return`<div class="bc" onmouseenter="tip(event,'<b>${eh(k.disc_label)}</b><br>Média: <b>${k.media_geral}</b><br>Respostas: ${k.total_respostas}')" onmouseleave="ht()" onmousemove="mv(event)">
+      <div class="bv">${k.media_geral}</div>
+      <div class="bb" style="height:${h}px;background:${dc[k.disc_label]}"></div>
+      <div class="bx">${k.disc_label.split(' ')[0]}</div>
+    </div>`;
+  }).join('');
+
+  let det=0,neu=0,pro=0;
+  kpis.forEach(k=>{
+    const src=selM==='all'?D.nps_dist[k.disc_label]:((D.nps_dist_mes[k.disc_label]||{})[selM]||{});
+    Object.entries(src||{}).forEach(([s,c])=>{
+    const n=parseInt(s);if(n<=6)det+=c;else if(n<=8)neu+=c;else pro+=c;
+  });});
+  const gt=det+neu+pro||1;
+  const nv=Math.round((pro-det)/gt*100);
+  const pp=(pro/gt*100).toFixed(0),pn=(neu/gt*100).toFixed(0),pd=(det/gt*100).toFixed(0);
+  const nCol=nv>=60?'var(--green)':nv>=40?'var(--yellow)':nv>=20?'#ff7043':'var(--red)';
+  document.getElementById('nps-box').innerHTML=`
+    <div style="display:flex;gap:18px;align-items:flex-start;margin-top:6px">
+      <div>
+        <div class="nps-big" style="color:${nCol}">${nv>0?'+':''}${nv}</div>
+        <div style="font-size:10px;color:var(--text3);margin-top:4px;font-weight:600;letter-spacing:.04em;text-transform:uppercase">NPS Score</div>
+      </div>
+      <div style="flex:1;padding-top:6px">
+        <div class="nps-sr">
+          <div class="nps-s" style="flex:${pp};background:var(--green);border-radius:5px 0 0 5px"></div>
+          <div class="nps-s" style="flex:${pn};background:#f39c12"></div>
+          <div class="nps-s" style="flex:${pd};background:var(--red);border-radius:0 5px 5px 0"></div>
+        </div>
+        <div class="nps-leg">
+          <div class="nps-li"><div class="nps-ld" style="background:var(--green)"></div>Promotores ${pp}%</div>
+          <div class="nps-li"><div class="nps-ld" style="background:#f39c12"></div>Neutros ${pn}%</div>
+          <div class="nps-li"><div class="nps-ld" style="background:var(--red)"></div>Detratores ${pd}%</div>
+        </div>
+        <div style="font-size:10px;color:var(--text3);margin-top:8px">${(pro+neu+det).toLocaleString('pt-BR')} avaliações totais</div>
+      </div>
+    </div>`;
+
+  const segC={'1-4':'#e74c3c','5-6':'#f39c12','7-8':'#27ae60','9-10':'#1a7a3a'};
+  const qdSrc=selM==='all'?D.q_dist:(D.q_dist_mes[selM]||D.q_dist);
+  document.getElementById('qdist').innerHTML=Object.entries(qdSrc).map(([q,bk])=>{
+    const tot=Object.values(bk).reduce((a,b)=>a+b,0)||1;
+    const segs=Object.entries(bk).map(([k,v])=>{
+      const p=(v/tot*100).toFixed(1);
+      return`<div class="ds" style="flex:${v};background:${segC[k]};color:#fff" title="${k}: ${p}%">${p>10?p+'%':''}</div>`;
+    }).join('');
+    const mean=Object.entries(bk).reduce((s,[k,v])=>s+({'1-4':2.5,'5-6':5.5,'7-8':7.5,'9-10':9.5}[k]||0)*v,0)/tot;
+    const mclr=mean>=8?'#1a7a3a':mean>=7?'#c17000':mean>=5?'#bf360c':'#b71c1c';
+    return`<div class="dr"><div class="dl">${q}</div><div class="dt">${segs}</div><div class="dm" style="color:${mclr};font-weight:700">${mean.toFixed(1)}</div></div>`;
+  }).join('');
+}
+
+// HEATMAP
+function renderHM(){
+  const discs=D.disciplinas.filter(d=>selD.has(d));
+  const qs=D.hm_questions;
+  const g=document.getElementById('hm-grid');
+  g.style.gridTemplateColumns=`185px repeat(${qs.length},1fr)`;
+  let h='<div></div>';
+  qs.forEach(q=>h+=`<div class="hm-ch">${q==='NPS'?'NPS (−100/+100)':q}</div>`);
+  discs.forEach(d=>{
+    h+=`<div class="hm-rl" title="${d}">${d}</div>`;
+    qs.forEach(q=>{
+      const v=selM==='all'?(D.heatmap[d]||{})[q]:((D.heatmap_mes[d]||{})[selM]||{})[q];
+      const isNPS=(q==='NPS'||q==='NPS Disc.');
+      const c=isNPS?hcNPS(v):hc(v);
+      const lbl=v!=null?(isNPS?(v>0?'+':'')+Math.round(v):v.toFixed(1)):'—';
+      const tipTxt=v!=null?(isNPS?`NPS: ${v>0?'+':''}${v.toFixed(1)}`:v.toFixed(1)):'—';
+      h+=`<div class="hm-cell" style="background:${c.bg};color:${c.tx};border-color:${c.bd}"
+        onmouseenter="tip(event,'<b>${eh(d)}</b><br>${q}: <b>${tipTxt}</b>')" onmouseleave="ht()" onmousemove="mv(event)">${lbl}</div>`;
+    });
+  });
+  g.innerHTML=h;
+  document.getElementById('hml').innerHTML=[
+    ['#ffebee','#b71c1c','#ef5350','< 5  /  NPS < 20  — Risco'],
+    ['#fff3e0','#bf360c','#ff7043','5–7  /  NPS 20–40  — Desvio'],
+    ['#fff8e1','#c17000','#ffb300','7–8  /  NPS 40–60  — Atenção ⚠'],
+    ['#e8f5e9','#1a7a3a','#66bb6a','≥ 8  /  NPS ≥ 60  — ✔ Meta FDC'],
+  ].map(([bg,tx,bd,l])=>`<div class="hml-item"><div class="hml-sw" style="background:${bg};border:1.5px solid ${bd}"></div><span style="color:${tx}">${l}</span></div>`).join('');
+  // Inject FDC threshold note
+  document.getElementById('hml').insertAdjacentHTML('beforeend',
+    '<div class="hml-item" style="margin-left:8px;padding:2px 10px;background:#fff8e1;border:1.5px solid #ffb300;border-radius:6px;font-size:10px;color:#c17000;font-weight:700;">⚡ Gatilho FDC: nota &lt; 8 = alerta</div>'
+  );
+}
+
+// COMPARATIVO
+function renderCMP(){
+  const kpis=[...aKpis()].sort((a,b)=>b.media_geral-a.media_geral);
+  const mx=kpis[0]?.media_geral||10;
+  document.getElementById('rtbody').innerHTML=kpis.map((k,i)=>`
+    <tr>
+      <td style="text-align:right;font-family:var(--mono);color:var(--text3);font-weight:600">${i+1}</td>
+      <td style="font-weight:600;color:var(--text)"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${dc[k.disc_label]};margin-right:8px;vertical-align:middle"></span>${k.disc_label}</td>
+      <td style="font-family:var(--mono);font-weight:700;font-size:14px;color:${k.media_geral>=8?'var(--green)':k.media_geral>=7?'var(--yellow)':'var(--red)'}">${k.media_geral}</td>
+      <td style="font-family:var(--mono);font-weight:700;font-size:13px;color:${(k.nps||0)>=60?'var(--green)':(k.nps||0)>=40?'var(--yellow)':(k.nps||0)>=20?'#ff7043':'var(--red)'}">${k.nps!=null?(k.nps>0?'+':'')+k.nps:'—'}</td>
+      <td style="color:var(--text2);font-family:var(--mono)">${k.total_respostas}</td>
+      <td><div style="height:7px;border-radius:4px;background:${dc[k.disc_label]};width:${(k.media_geral/mx*100).toFixed(0)}%;min-width:4px;box-shadow:0 1px 3px rgba(0,0,0,.12)"></div></td>
+    </tr>`).join('');
+}
+
+// EVOLUÇÃO
+function renderEV(){
+  const discs=D.disciplinas.filter(d=>selD.has(d));
+  const months=selM==='all'?D.meses:D.meses.filter(m=>m<=selM);
+  const svg=document.getElementById('tsvg');
+  const W=700,H=160,pL=40,pR=12,pT=15,pB=28;
+  const cW=W-pL-pR,cH=H-pT-pB,nX=months.length;
+  const xS=nX>1?cW/(nX-1):cW/2;
+  let all=[];
+  discs.forEach(d=>months.forEach(m=>{const v=(D.trend[d]||{})[m];if(v!=null)all.push(v);}));
+  const mn=all.length?Math.max(-100,Math.min(...all)-5):0;
+  const mx=all.length?Math.min(100,Math.max(...all)+5):100;
+  const yS=v=>pT+cH-((v-mn)/(mx-mn||1))*cH;
+  let h='';
+  // Grid
+  [-100,-50,0,50,100].forEach(v=>{
+    if(v<mn-5||v>mx+5)return;
+    const y=yS(v);
+    const isZero=v===0;
+    h+=`<line x1="${pL}" y1="${y.toFixed(1)}" x2="${W-pR}" y2="${y.toFixed(1)}" stroke="${isZero?'#ccc8be':'#e8e5df'}" stroke-width="${isZero?1.5:.8}" ${isZero?'':'stroke-dasharray="4,3"'}/>`;
+    h+=`<text x="${pL-6}" y="${y+4}" text-anchor="end" style="font-size:9px;fill:var(--text3);font-family:var(--mono)">${v>0?'+':''}${v}</text>`;
+  });
+  // X labels
+  months.forEach((m,i)=>h+=`<text x="${(pL+i*xS).toFixed(1)}" y="${H}" text-anchor="middle" style="font-size:9px;fill:var(--text3);font-family:var(--font)">${m.replace('-','/')}</text>`);
+  // Lines
+  discs.forEach(d=>{
+    const tr=D.trend[d]||{};
+    const pts=months.map((m,i)=>{const v=tr[m];return v!=null?{x:pL+i*xS,y:yS(v),v,m}:null;}).filter(Boolean);
+    if(!pts.length)return;
+    h+=`<polyline points="${pts.map(p=>`${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')}" fill="none" stroke="${dc[d]}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" opacity=".9"/>`;
+    pts.forEach(p=>h+=`<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4" fill="${dc[d]}" stroke="#fff" stroke-width="2" style="cursor:pointer"
+      onmouseenter="tip(event,'<b>${eh(d)}</b><br>${p.m.replace('-','/')}: <b>${p.v>0?'+':''}${p.v.toFixed(1)}</b>')" onmouseleave="ht()" onmousemove="mv(event)"/>`);
+  });
+  svg.innerHTML=h;
+  document.getElementById('tleg').innerHTML=discs.filter(d=>Object.keys(D.trend[d]||{}).length>0).map(d=>
+    `<div style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--text2);font-weight:500">
+      <div style="width:18px;height:3px;border-radius:2px;background:${dc[d]}"></div>${d}
+    </div>`
+  ).join('');
+}
+
+// COMENTÁRIOS
+function setCtype(t,el){
+  ctype=t;document.querySelectorAll('.cfp').forEach(p=>p.classList.remove('active'));el.classList.add('active');renderCMT();
+}
+function renderCMT(){
+  const cs=D.comments.filter(c=>selD.has(c.disciplina)&&(selM==='all'||c.mes===selM)&&(ctype==='all'||c.tipo===ctype));
+  const tc={'Motivo da nota':'ct-m','Pontos positivos':'ct-p','Melhorias':'ct-i'};
+  document.getElementById('clist').innerHTML=cs.length
+    ?cs.slice(0,80).map(c=>`
+      <div class="cmt">
+        <div class="cmeta">
+          <span style="color:${dc[c.disciplina]||'var(--primary)'};font-weight:600">${eh(c.disciplina)}</span>
+          <span>·</span><span>${c.mes.replace('-','/')}</span>
+          <span class="ctag ${tc[c.tipo]||'ct-m'}">${c.tipo||'—'}</span>
+        </div>
+        <div class="ctxt">${eh(c.texto)}</div>
+      </div>`).join('')
+    :'<div class="empty">Nenhum comentário para os filtros selecionados.</div>';
+}
+
+function exportCSV(){
+  const cs=D.comments.filter(c=>selD.has(c.disciplina));
+  const rows=[['disciplina','mes','tipo','texto'],...cs.map(c=>[c.disciplina,c.mes,c.tipo||'',c.texto.replace(/"/g,'""')])];
+  const csv=rows.map(r=>r.map(f=>`"${f}"`).join(',')).join('\n');
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+  a.download='comentarios_fdc.csv';a.click();
+}
+
+// INIT
+buildDiscs();buildMonths();render();
+</script>
+</body>
+</html>
